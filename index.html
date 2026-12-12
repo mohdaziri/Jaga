@@ -175,7 +175,8 @@ dialog::backdrop{background:#000a}
 
 <canvas id="cv" hidden></canvas>
 
-<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script src="vendor/ort.min.js"></script>
+<script>window.__ortBase=window.ort?new URL('vendor/',location.href).href:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';if(!window.ort)document.write('<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"><\/script>')</script>
 <script>
 {
 /* ================= Utiliti ================= */
@@ -234,27 +235,64 @@ const JENIS=['Kereta','Motosikal','MPV / van','SUV','Pikap','Lori','Bas','Tidak 
 
 /* ================= Storan IndexedDB ================= */
 let db=null,rows=[];
-function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('platscan',1);r.onupgradeneeded=()=>{r.result.createObjectStore('rekod',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('platscan',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('rekod'))d.createObjectStore('rekod',{keyPath:'id'});if(!d.objectStoreNames.contains('model'))d.createObjectStore('model')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 const store=m=>db.transaction('rekod',m).objectStore('rekod');
 const idbAll=()=>new Promise(ok=>{if(!db)return ok([]);const r=store('readonly').getAll();r.onsuccess=()=>ok(r.result.sort((a,b)=>b.masa.localeCompare(a.masa)));r.onerror=()=>ok([])});
 const idbPut=o=>new Promise(ok=>{if(!db)return ok();const r=store('readwrite').put(o);r.onsuccess=ok;r.onerror=ok});
+const mGet=k=>new Promise(ok=>{if(!db)return ok(null);try{const r=db.transaction('model').objectStore('model').get(k);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)}catch(e){ok(null)}});
+const mPut=(k,v)=>new Promise(ok=>{if(!db)return ok();try{const r=db.transaction('model','readwrite').objectStore('model').put(v,k);r.onsuccess=ok;r.onerror=ok}catch(e){ok()}});
 const idbDel=id=>new Promise(ok=>{if(!db)return ok();const r=store('readwrite').delete(id);r.onsuccess=ok;r.onerror=ok});
 
 /* ================= Model AI ================= */
 const OCR_A='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_';
 let det=null,ocr=null,coco=null,aiBusy=false;
+/* Muat model: cache peranti → fetch dari folder models → pilih fail manual. Ralat dipaparkan dengan punca. */
+let modelErr=[];
+async function modelBytes(key,path,label){
+  const c=await mGet(key);if(c&&c.byteLength>100000)return c;
+  if(location.protocol==='file:')throw new Error(`${label}: app dibuka sebagai fail (file://). Pelayar tidak benarkan muat fail model dengan cara ini.`);
+  let r;try{r=await fetch(path,{cache:'no-cache'})}catch(e){throw new Error(`${label}: tidak dapat dimuat turun dari "${path}" (${e.message}).`)}
+  if(!r.ok)throw new Error(`${label}: "${path}" tidak dijumpai (HTTP ${r.status}). Folder "models" mungkin tidak dimuat naik bersama index.html.`);
+  const tot=+r.headers.get('content-length')||0,rd=r.body?.getReader?.();let buf;
+  if(rd){const parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('tAI').textContent=`Memuat ${label} ${tot?Math.round(n/tot*100)+'%':Math.round(n/1e6)+' MB'}`}
+    buf=new Uint8Array(n);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}}
+  else buf=new Uint8Array(await r.arrayBuffer());
+  const ct=r.headers.get('content-type')||'';
+  if(buf.length<100000||/text\/html/.test(ct))throw new Error(`${label}: "${path}" bukan fail model (diterima ${ct||'jenis tidak diketahui'}, ${buf.length} bait). Biasanya kerana folder "models" tiada di hosting, atau hosting (cth. Google Apps Script) tidak boleh hidangkan fail .onnx.`);
+  await mPut(key,buf);return buf;
+}
 async function loadModels(){
   if(det&&ocr) return true;
-  $('dAI').className='dot wait';$('tAI').textContent='Memuat model…';
+  modelErr=[];$('dAI').className='dot wait';$('tAI').textContent='Memuat model…';
+  if(!window.ort){modelErr.push('Runtime AI (onnxruntime-web) gagal dimuat. Pastikan folder "vendor" dimuat naik, atau rangkaian tidak menyekat cdn.jsdelivr.net.');return failModels()}
   try{
-    ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+    ort.env.wasm.wasmPaths=window.__ortBase;
     ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
-    det=await ort.InferenceSession.create(S.modelDet,{executionProviders:['wasm']});
-    ocr=await ort.InferenceSession.create(S.modelOcr,{executionProviders:['wasm']});
-    $('dAI').className='dot on';$('tAI').textContent='AI sedia';
+    const bd=await modelBytes('det',S.modelDet,'model pengesan'),bo=await modelBytes('ocr',S.modelOcr,'model pembaca');
+    $('tAI').textContent='Menyediakan AI…';
+    try{det=await ort.InferenceSession.create(bd,{executionProviders:['wasm']});ocr=await ort.InferenceSession.create(bo,{executionProviders:['wasm']})}
+    catch(e){det=ocr=null;throw new Error('Enjin AI tidak dapat dimulakan: '+e.message+(/backend|wasm|import|fetch/i.test(e.message)?' — fail vendor/ort-wasm-simd-threaded.wasm & .mjs mungkin tiada atau disekat. Cuba Chrome/Edge versi terkini.':''))}
+    $('dAI').className='dot on';$('tAI').textContent='AI sedia';$('banner').innerHTML='';
     if(S.kenderaanAI) loadCoco();
     return true;
-  }catch(e){console.error(e);$('dAI').className='dot err';$('tAI').textContent='Model gagal';setStatus('Model tidak dapat dimuat: '+e.message+'. Pastikan folder "models" ada di sebelah index.html dan app dibuka melalui http/https.');return false}
+  }catch(e){console.error(e);modelErr.push(e.message);return failModels()}
+}
+function failModels(){
+  $('dAI').className='dot err';$('tAI').textContent='Model gagal';
+  const tips=[];
+  if(location.protocol==='file:')tips.push('Jalankan melalui hosting HTTPS (GitHub Pages / Netlify) atau <code>python -m http.server</code> lalu buka <code>http://localhost:8000</code>.');
+  else tips.push('Semak hosting ada struktur: <code>index.html</code>, <code>models/plate_detector.onnx</code>, <code>models/plate_ocr.onnx</code>, <code>vendor/…</code>.');
+  tips.push('Atau tekan "Pilih fail model" dan pilih kedua-dua fail .onnx dari zip — ia disimpan dalam peranti ini dan tidak perlu dimuat semula.');
+  $('banner').innerHTML=`<div class="banner no" style="display:block;font-size:15px;font-weight:500"><b style="font-size:17px">Model AI gagal dimuat</b><ul style="margin:6px 0;padding-left:20px">${modelErr.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div style="margin-bottom:8px">${tips.join('<br>')}</div><div class="row"><button id="bPickM" style="background:#fff;color:#111">Pilih fail model (.onnx)</button><button id="bRetryM" style="background:#fff;color:#111">Cuba lagi</button></div><input type="file" id="mFiles" accept=".onnx" multiple class="hide"></div>`;
+  $('bRetryM').onclick=()=>loadModels();
+  $('bPickM').onclick=()=>$('mFiles').click();
+  $('mFiles').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;
+    for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());const k=/ocr|read/i.test(f.name)?'ocr':(/det/i.test(f.name)?'det':(b.length>5e6?'det':'ocr'));await mPut(k,b)}
+    const have=[await mGet('det'),await mGet('ocr')];
+    if(!have[0]||!have[1]){setStatus('Perlu kedua-dua fail: plate_detector.onnx dan plate_ocr.onnx.');return}
+    loadModels()};
+  setStatus('Model AI gagal dimuat — lihat butiran di atas.');
+  return false;
 }
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function loadCoco(){
@@ -698,7 +736,7 @@ const TABS=[
   <p class="mut">${rows.length} rekod dalam peranti ini · ${rows.filter(r=>!r.synced).length} belum sync</p>
   <div class="row"><button id="aCsv">Eksport CSV</button><button id="aJson">Eksport JSON</button><button id="aJsonI">Eksport JSON + gambar</button><button id="aSql">Eksport SQL</button>
   <label class="row" style="gap:6px"><span class="mut">Import JSON</span><input type="file" id="aImp" accept="application/json,.json"></label></div>
-  <div class="row" style="margin-top:14px"><button class="r" id="aWipe">Padam semua rekod dalam peranti</button></div>
+  <div class="row" style="margin-top:14px"><button id="aClrM">Kosongkan cache model AI</button><button class="r" id="aWipe">Padam semua rekod dalam peranti</button></div>
   <p class="note">CSV boleh dibuka di Excel/Google Sheets. SQL mengandungi <code>CREATE TABLE</code> + <code>INSERT</code> untuk MySQL/MariaDB/PostgreSQL. JSON boleh diimport semula ke peranti lain.</p>`],
  ['pin','Keselamatan',()=>`
   <div class="fg"><label>PIN admin baharu (4–8 digit)<input type="password" inputmode="numeric" id="aPin" maxlength="8"></label></div>
@@ -717,7 +755,7 @@ $('bSaveSet').onclick=()=>{readAdmin();S.peranti=S.peranti||'PERANTI';saveSet();
 function bindAdmin(){
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
   on('aCsv',()=>exportCsv(rows));on('aJson',()=>exportJson(rows,false));on('aJsonI',()=>exportJson(rows,true));on('aSql',()=>exportSql(rows));
-  on('aPick',pickJson);on('aSync',()=>{readAdmin();saveSet();syncNow().then(()=>alertMsg('Sync dicuba — lihat penunjuk di atas.'))});
+  on('aPick',pickJson);on('aClrM',async()=>{await mPut('det',null);await mPut('ocr',null);det=ocr=null;alertMsg('Cache model dikosongkan — model akan dimuat semula.');loadModels()});on('aSync',()=>{readAdmin();saveSet();syncNow().then(()=>alertMsg('Sync dicuba — lihat penunjuk di atas.'))});
   on('aTest',async()=>{readAdmin();try{const u=new URL(S.serverUrl);u.searchParams.set('action','ping');if(S.apiKey)u.searchParams.set('key',S.apiKey);const j=await(await fetch(u)).json();alertMsg(j.ok?'Server OK: '+(j.mesej||'tersambung'):'Server membalas: '+(j.ralat||'gagal'))}catch(e){alertMsg('Tidak dapat sambung: '+e.message)}});
   const imp=$('aImp');if(imp)imp.onchange=()=>imp.files[0]&&importJson(imp.files[0]);
   let wipe=0;on('aWipe',async()=>{if(Date.now()-wipe>4000){wipe=Date.now();alertMsg('Tekan sekali lagi untuk padam semua rekod.');return}
@@ -740,8 +778,7 @@ function applyMode(){
   applyMode();
   try{db=await openDB();rows=await idbAll()}catch(e){setStatus('Storan pelayar tidak tersedia — rekod tidak akan disimpan dalam peranti.')}
   renderFeed();renderTable();listCams();
-  if(location.protocol==='file:')setStatus('Buka app melalui http(s):// — model AI tidak boleh dimuat dari file://. Lihat README.');
-  else loadModels();
+  loadModels();
   setTimeout(syncNow,3000);
 })();
 }
