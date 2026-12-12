@@ -3,342 +3,746 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rekod Plat Kenderaan</title>
+<meta name="theme-color" content="#0b0f0e">
+<title>PlatScan — Rekod Plat Automatik</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f6f5,#0c1110);--card:light-dark(#fff,#151c1a);--ink:light-dark(#0b0f0e,#eef3f1);--mut:light-dark(#5b6763,#97a59f);--line:light-dark(#dde3e0,#26302d);--acc:#00a862;--warn:#e0a100;--bad:#d64545}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f4,#0b0f0e);--card:light-dark(#fff,#141a18);--ink:light-dark(#0b0f0e,#eef3f1);--mut:light-dark(#5b6763,#93a19b);--line:light-dark(#dde3e0,#25302c);--acc:#00a862;--bad:#e0413b;--warn:#e9a400}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;background:#0b0f0e;color:#fff;flex-wrap:wrap}
-header h1{margin:0;font-size:20px}
-header small{color:#9fb3ab}
-main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-h2{margin:0 0 10px;font-size:17px}
-button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
 button{cursor:pointer;font-weight:600}
 button.p{background:var(--acc);border-color:var(--acc);color:#fff}
-button.d{color:var(--bad)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button.r{background:var(--bad);border-color:var(--bad);color:#fff}
+button.g{background:transparent}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
-.cam{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3}
-.cam video,.cam img{width:100%;height:100%;object-fit:cover;display:block}
-.guide{position:absolute;left:20%;right:20%;top:62%;height:16%;border:3px dashed #00e08a;border-radius:6px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
-.guide span{position:absolute;top:-24px;left:0;color:#00e08a;font-size:12px;font-weight:600}
-.box{position:absolute;border:2px solid #ffd23f;pointer-events:none}
-.status{font-size:14px;color:var(--mut);margin-top:8px}
-.plate{font:700 30px/1.1 "Arial Black",Arial,sans-serif;letter-spacing:2px;background:#111;color:#fff;border-radius:6px;padding:6px 14px;display:inline-block;text-transform:uppercase}
-.plate input{all:unset;width:9.5em;font:inherit;letter-spacing:inherit;color:#fff;text-transform:uppercase}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line)}
-.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;border:1px solid var(--line)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{color:var(--mut);font-weight:600}
-td img{width:64px;height:40px;object-fit:cover;border-radius:4px}
-.scroll{overflow-x:auto}
-.stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px}
-.stats b{font-size:24px;display:block}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b0f0e;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.on{opacity:1}
-.full{grid-column:1/-1}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#ffffff1f;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#888}
+.dot.on{background:#22d07a}.dot.err{background:var(--bad)}.dot.wait{background:var(--warn)}
+.plate{font:800 20px/1 "Arial Black",Arial,sans-serif;letter-spacing:1.5px;background:#111;color:#fff;border-radius:5px;padding:6px 10px;display:inline-block;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line)}
+.tag.ok{background:#00a86226;color:light-dark(#00733f,#4be39a)}.tag.no{background:#e0413b26;color:light-dark(#b0201b,#ff8a85)}.tag.w{background:#e9a40026;color:light-dark(#8a5d00,#ffd166)}
+.mut{color:var(--mut);font-size:13px}
+.hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}}
 </style>
 </head>
 <body>
+
+<style>
+header{background:#0b0f0e;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:19px;letter-spacing:.2px}
+header h1 b{color:#22d07a}
+header button{min-height:40px;padding:6px 14px}
+header .g{color:#fff;border-color:#ffffff33}
+</style>
 <header>
-  <div><h1>Rekod Plat Kenderaan</h1><small>Pondok pengawal / dashboard kereta — tanpa install</small></div>
+  <div class="row"><h1>Plat<b>Scan</b></h1><span class="chip" id="cMode">Pengawal</span></div>
   <div class="row">
-    <span class="tag" id="aiState">AI: memuat…</span>
+    <span class="chip"><span class="dot" id="dAI"></span><span id="tAI">Model belum dimuat</span></span>
+    <span class="chip" id="cGps"><span class="dot" id="dGps"></span>GPS</span>
+    <span class="chip" id="cSync"><span class="dot" id="dSync"></span><span id="tSync">Lokal</span></span>
+    <button class="g" id="bAdmin">Admin</button>
   </div>
 </header>
 
+<style>
+main{max-width:1400px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+h2{margin:0 0 8px;font-size:16px}
+.stage{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9}
+.stage video,.stage img.srcimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.idle{position:absolute;inset:0;display:grid;place-items:center;color:#cfd8d4;text-align:center;padding:20px;font-size:15px}
+.banner{margin-top:10px;padding:12px 14px;border-radius:10px;font-weight:700;font-size:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner.ok{background:#00a862;color:#fff}.banner.no{background:var(--bad);color:#fff}.banner.w{background:var(--warn);color:#111}
+.big{font-size:18px;padding:14px 22px}
+.fps{position:absolute;right:8px;top:8px;font:600 12px/1 system-ui;color:#fff;background:#0009;padding:4px 8px;border-radius:6px}
+</style>
 <main>
 <section>
-  <h2>Kamera</h2>
-  <div class="cam" id="cam">
+  <div class="stage" id="stage">
     <video id="vid" playsinline muted></video>
-    <div class="guide"><span>Letak plat dalam kotak ini</span></div>
+    <img class="srcimg hide" id="srcImg" alt="">
+    <canvas id="ov"></canvas>
+    <div class="idle" id="idle">Pilih sumber video dan tekan <b>&nbsp;Mula imbas&nbsp;</b>.<br>Semua plat dalam gambar dikesan sendiri — tiada kotak panduan.</div>
+    <span class="fps hide" id="fps"></span>
   </div>
   <div class="row" style="margin-top:10px">
-    <button class="p" id="btnCam">Hidupkan kamera</button>
-    <button id="btnSnap">Imbas sekarang</button>
-    <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="auto" checked style="min-height:auto"> Imbas automatik</label>
-    <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="autoSave" style="min-height:auto"> Simpan terus</label>
+    <select id="qSrc" aria-label="Sumber video">
+      <option value="kamera">Kamera peranti / USB / CCTV (capture card)</option>
+      <option value="skrin">Tangkap skrin (paparan NVR / CCTV)</option>
+      <option value="fail">Fail video / gambar (rakaman CCTV)</option>
+      <option value="url">URL strim video</option>
+    </select>
+    <select id="qCam" aria-label="Pilih kamera"></select>
+    <input type="file" id="qFile" accept="video/*,image/*" class="hide">
+    <button class="p big" id="bStart">Mula imbas</button>
+    <button class="r big hide" id="bIncident">Tanda insiden</button>
   </div>
-  <div class="row" style="margin-top:8px">
-    <label style="flex:1">Atau ambil / pilih gambar
-      <input type="file" id="file" accept="image/*" capture="environment">
-    </label>
-  </div>
-  <div class="status" id="status">Tekan "Hidupkan kamera". Perlu HTTPS untuk akses kamera.</div>
+  <div id="banner"></div>
+  <div class="mut" id="status" style="margin-top:8px">Sedia.</div>
 </section>
 
+<style>
+.feed{display:grid;gap:8px;max-height:620px;overflow:auto}
+.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.card img{width:96px;height:64px;object-fit:cover;border-radius:6px;background:#000}
+.card .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.card button{min-height:34px;padding:4px 10px;font-size:13px}
+.card.alert{border-color:var(--bad);box-shadow:0 0 0 2px #e0413b55}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid #0003;vertical-align:-1px}
+</style>
 <section>
-  <h2>Kenderaan dikesan</h2>
-  <div style="margin-bottom:12px"><span class="plate"><input id="fPlate" placeholder="WXY 1234" maxlength="12" autocomplete="off"></span>
-    <div class="status" id="plateInfo">—</div></div>
-  <div class="grid">
-    <label>Jenis
-      <select id="fJenis"><option>Kereta</option><option>Motosikal</option><option>MPV / Van</option><option>SUV</option><option>Pikap</option><option>Lori</option><option>Bas</option><option>Lain-lain</option></select></label>
-    <label>Warna
-      <select id="fWarna"></select></label>
-    <label>Jenama
-      <select id="fJenama"></select></label>
-    <label>Model
-      <input id="fModel" list="modelList" placeholder="cth: Myvi"><datalist id="modelList"></datalist></label>
-    <label>Arah
-      <select id="fArah"><option>Masuk</option><option>Keluar</option></select></label>
-    <label>Kategori
-      <select id="fKat"><option>Pelawat</option><option>Penduduk</option><option>Penghantaran</option><option>Kontraktor</option><option>Lain-lain</option></select></label>
-    <label class="full">Catatan
-      <input id="fNota" placeholder="cth: Rumah No. 12, Jalan Mawar 3"></label>
-  </div>
-  <div class="row" style="margin-top:12px">
-    <button class="p" id="btnSave">Simpan rekod</button>
-    <button id="btnClear">Kosongkan</button>
-  </div>
+  <div class="row" style="justify-content:space-between"><h2>Baru dikesan</h2><span class="mut" id="today"></span></div>
+  <div class="feed" id="feed"><p class="mut">Belum ada kenderaan dikesan.</p></div>
 </section>
 
+<style>
+.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:13px}
+td img{width:72px;height:30px;object-fit:contain;background:#000;border-radius:4px}
+.scroll{overflow-x:auto}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 10px}
+.stats b{font-size:24px;display:block;line-height:1.1}
+.stats small{color:var(--mut)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
 <section class="full">
   <div class="row" style="justify-content:space-between">
-    <h2>Rekod tersimpan</h2>
+    <h2>Semua rekod</h2>
     <div class="row">
-      <input type="search" id="q" placeholder="Cari plat / jenama / warna">
-      <input type="date" id="dt">
-      <button id="btnCsv">Muat turun CSV</button>
-      <button class="d" id="btnWipe">Padam semua</button>
+      <input type="search" id="fQ" placeholder="Cari plat, jenama, warna, catatan">
+      <input type="date" id="fD" aria-label="Tarikh">
+      <select id="fS" aria-label="Status"><option value="">Semua status</option><option value="insiden">Insiden</option><option value="TIDAK BAYAR">Tidak bayar</option><option value="hitam">Senarai hitam</option><option value="belum">Belum sync</option></select>
+      <button id="bCsv">CSV</button><button id="bJson">JSON</button>
     </div>
   </div>
   <div class="stats" id="stats"></div>
-  <div class="scroll">
-  <table class="stack"><thead><tr><th>Masa</th><th>Gambar</th><th>No. plat</th><th>Negeri</th><th>Jenis</th><th>Jenama / Model</th><th>Warna</th><th>Arah</th><th>Kategori</th><th>Catatan</th><th></th></tr></thead>
-  <tbody id="tb"></tbody></table>
-  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Masa</th><th>Gambar</th><th>No. plat</th><th>Negeri</th><th>Jenis</th><th>Jenama / model</th><th>Warna</th><th>Arah</th><th>Kategori</th><th>Status</th><th>Lokasi</th><th>Catatan</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="row" style="margin-top:8px"><button class="g hide" id="bMore">Tunjuk lagi</button><span class="mut" id="cnt"></span></div>
 </section>
 </main>
-<div class="toast" id="toast"></div>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(980px,96vw);max-height:92vh}
+dialog::backdrop{background:#000a}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.dh h2{margin:0;font-size:18px}
+.db{padding:14px 16px;overflow:auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.tabs button{flex:none;border:0;background:transparent;color:var(--mut);border-radius:8px}
+.tabs button[aria-selected=true]{background:var(--acc);color:#fff}
+.fg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.fg label,.fl{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.fg .wide{grid-column:1/-1}
+.ck{display:flex!important;gap:8px;align-items:center;color:var(--ink)!important;font-size:15px!important}
+.ck input{min-height:auto;width:20px;height:20px}
+.note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--mut)}
+.pin{display:grid;gap:12px;justify-items:center;padding:20px}
+.pin input{font-size:28px;text-align:center;letter-spacing:10px;width:220px}
+</style>
+<dialog id="dlgAdmin">
+  <div class="dh"><h2>Panel admin</h2><button class="g" data-close>Tutup</button></div>
+  <div class="db">
+    <form class="pin" id="pinForm">
+      <p style="margin:0">Masukkan PIN admin</p>
+      <input type="password" inputmode="numeric" id="pinIn" autocomplete="off" maxlength="8">
+      <button class="p" type="submit">Buka</button>
+      <span class="mut" id="pinMsg">PIN asal: 1234 — sila tukar selepas log masuk.</span>
+    </form>
+    <div id="adm" class="hide">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="panes"></div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><span class="mut" id="saveMsg"></span><button class="p" id="bSaveSet">Simpan tetapan</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgEdit">
+  <div class="dh"><h2>Sunting rekod</h2><button class="g" data-close>Tutup</button></div>
+  <div class="db">
+    <div class="row" style="gap:12px;margin-bottom:12px"><img id="eImg" style="width:180px;border-radius:8px;background:#000" alt=""><img id="ePlate" style="height:48px;border-radius:4px;background:#000" alt=""></div>
+    <div class="fg" id="eForm"></div>
+    <div class="row" style="margin-top:14px;justify-content:space-between"><button class="r" id="eDel">Padam rekod</button><button class="p" id="eSave">Simpan</button></div>
+  </div>
+</dialog>
+
 <canvas id="cv" hidden></canvas>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script>
 {
+/* ================= Utiliti ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const iou=(a,b)=>{const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[2],b[2]),y2=Math.min(a[3],b[3]);const i=Math.max(0,x2-x1)*Math.max(0,y2-y1);return i/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i||1)};
+function toast(t){setStatus(t)}
+function setStatus(t){$('status').textContent=t}
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('platscan:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let actx=null;function beep(f=880,ms=180,n=1){if(!S.bunyi)return;try{actx=actx||new AudioContext();for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*(ms+90)/1000;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.start(t);o.stop(t+ms/1000)}}catch(e){}}
 
-/* ---------- Data rujukan ---------- */
-const NEGERI={A:'Perak',B:'Selangor',C:'Pahang',D:'Kelantan',F:'Putrajaya',J:'Johor',K:'Kedah',L:'Labuan',M:'Melaka',N:'Negeri Sembilan',P:'Pulau Pinang',Q:'Sarawak',R:'Perlis',S:'Sabah',T:'Terengganu',V:'Kuala Lumpur',W:'Kuala Lumpur',Z:'Tentera'};
-const KHAS={PUTRAJAYA:'Putrajaya',MALAYSIA:'Siri khas',PATRIOT:'Siri khas',G1M:'Siri khas',PROTON:'Siri khas',PERODUA:'Siri khas'};
-const MODEL={
- Perodua:['Myvi','Axia','Bezza','Alza','Aruz','Ativa','Viva','Kancil','Kelisa','Kenari','Kembara','Nautica'],
- Proton:['Saga','Persona','Iriz','X50','X70','X90','S70','Exora','Wira','Waja','Preve','Inspira','Ertiga','e.MAS 7'],
- Honda:['City','Civic','HR-V','CR-V','BR-V','WR-V','Accord','Jazz','Odyssey'],
- Toyota:['Vios','Yaris','Corolla Cross','Camry','Hilux','Fortuner','Innova','Veloz','Alphard','Vellfire','Rush'],
- Nissan:['Almera','Navara','X-Trail','Serena','Kicks'],
- Mazda:['Mazda2','Mazda3','CX-3','CX-5','CX-30','CX-8','BT-50'],
- Mitsubishi:['Triton','Xpander','ASX','Outlander','Attrage'],
- Hyundai:['Kona','Tucson','Santa Fe','Staria','Ioniq 5'],
- Kia:['Picanto','Seltos','Sportage','Carnival'],
- BYD:['Atto 3','Dolphin','Seal','Sealion 7','M6'],
- Tesla:['Model 3','Model Y'],
- BMW:['3 Series','5 Series','X1','X3','X5','iX'],
- 'Mercedes-Benz':['C-Class','E-Class','GLA','GLC','A-Class'],
- Volvo:['XC40','XC60','XC90','S60'],
- Isuzu:['D-Max','MU-X'],
- Ford:['Ranger','Everest'],
- Chery:['Tiggo 7 Pro','Tiggo 8 Pro','Omoda 5'],
- Yamaha:['Y15ZR','NVX','Lagenda','RXZ'],
- 'Honda (motosikal)':['RS-X','Wave','EX5','Vario','PCX'],
- Modenas:['Kriss','Dinamik','CT115'],
- 'Lain-lain':[]
+/* ================= Tetapan ================= */
+const DEF={
+  mod:'pengawal', lokasi:'Pintu utama', peranti:'', arahLalai:'auto', kategoriLalai:'Pelawat',
+  sumber:'kamera', kameraId:'', resolusi:'1920', urlStrim:'',
+  selang:500, minBacaan:2, minYakin:0.70, minYakinDet:0.25, sejukSaat:180, jubin:false, formatMY:true, kenderaanAI:true, simpanGambar:true, bunyi:true, gps:false, wakeLock:true,
+  simpan:'lokal', serverUrl:'', apiKey:'', syncSaat:10, gambarKeServer:false, failJson:false,
+  semakSumber:'tiada', semakUrl:'', senaraiBayar:'', senaraiDikenali:'', senaraiHitam:'',
+  modelDet:'models/plate_detector.onnx', modelOcr:'models/plate_ocr.onnx', pinHash:''
 };
-const WARNA=[['Putih',[235,235,235]],['Hitam',[25,25,28]],['Kelabu',[110,112,115]],['Perak',[175,178,182]],['Merah',[170,30,35]],['Maroon',[100,25,35]],['Biru',[35,70,150]],['Biru tua',[25,35,70]],['Hijau',[40,110,60]],['Kuning',[220,190,40]],['Oren',[220,110,30]],['Coklat',[110,75,45]],['Emas / Beige',[195,170,125]]];
-const SWC=Object.fromEntries(WARNA.map(([n,c])=>[n,`rgb(${c})`]));
+let S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('platscan.set')||'{}'))}catch(e){}
+if(!S.peranti){S.peranti='PERANTI-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+const saveSet=()=>{try{localStorage.setItem('platscan.set',JSON.stringify(S))}catch(e){}};
 
-$('fJenama').innerHTML='<option value="">— Pilih —</option>'+Object.keys(MODEL).map(b=>`<option>${esc(b)}</option>`).join('');
-$('fWarna').innerHTML='<option value="">— Pilih —</option>'+WARNA.map(([n])=>`<option>${esc(n)}</option>`).join('');
-$('fJenama').onchange=()=>{$('modelList').innerHTML=(MODEL[$('fJenama').value]||[]).map(m=>`<option value="${esc(m)}">`).join('')};
-
-/* ---------- Plat Malaysia ---------- */
+/* ================= Rujukan plat Malaysia ================= */
+const NEGERI={A:'Perak',B:'Selangor',C:'Pahang',D:'Kelantan',F:'Putrajaya',J:'Johor',K:'Kedah',L:'Labuan',M:'Melaka',N:'Negeri Sembilan',P:'Pulau Pinang',Q:'Sarawak',R:'Perlis',S:'Sabah',T:'Terengganu',V:'Kuala Lumpur',W:'Kuala Lumpur',Z:'Tentera'};
+function negeri(p){if(/^KV/.test(p))return'Kedah (Langkawi)';if(/^(PUTRAJAYA|MALAYSIA|PATRIOT|PROTON|IM4U|G1M|SUKOM|GOLD)/.test(p))return'Siri khas';if(/^(EV|E)\d/.test(p))return'Siri khas';return NEGERI[p[0]]||'—'}
+const toL=s=>s.replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S').replace(/8/g,'B').replace(/2/g,'Z').replace(/6/g,'G').replace(/4/g,'A');
+const toD=s=>s.replace(/[OQDU]/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2').replace(/G/g,'6').replace(/A/g,'4').replace(/T/g,'7');
 function normPlate(t){
   t=(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  // betulkan kekeliruan OCR biasa ikut kedudukan (huruf depan, nombor tengah)
-  const m=t.match(/^([A-Z0-9]{1,3}?)(\d{1,4}|[0-9OISBZ]{1,4})([A-Z]?)$/);
+  if(!S.formatMY) return t;
+  // Struktur plat Malaysia: 1-3 huruf, 1-4 nombor, 0-1 huruf akhiran
+  const m=t.match(/^([A-Z0-9]{1,3}?)([0-9OQDUILSBZGAT]{1,4})([A-Z0-9]?)$/);
   if(!m) return t;
-  const toL=s=>s.replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S').replace(/8/g,'B').replace(/2/g,'Z');
-  const toD=s=>s.replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2');
-  return toL(m[1])+toD(m[2])+toL(m[3]);
+  let [,a,b,c]=m;a=toL(a);b=toD(b);c=c?toL(c):'';
+  return a+b+c;
 }
-function fmtPlate(p){const m=p.match(/^([A-Z]+)(\d+)([A-Z]?)$/);return m?[m[1],m[2],m[3]].filter(Boolean).join(' '):p}
-function validPlate(p){return /^[A-Z]{1,3}\d{1,4}[A-Z]?$/.test(p)||/^(PUTRAJAYA|MALAYSIA|PATRIOT)\d{1,4}$/.test(p)}
-function negeri(p){
-  for(const k in KHAS) if(p.startsWith(k)) return KHAS[k];
-  if(/^(KV)/.test(p)) return 'Langkawi';
-  if(/^(EV)/.test(p)) return 'EV khas';
-  return NEGERI[p[0]]||'—';
-}
+const validPlate=p=>!S.formatMY||/^[A-Z]{1,3}[1-9]\d{0,3}[A-Z]?$/.test(p)||/^(PUTRAJAYA|MALAYSIA|PATRIOT|PROTON|IM4U|G1M|SUKOM)\d{1,4}[A-Z]?$/.test(p);
+const fmtPlate=p=>{const m=p.match(/^([A-Z]+)(\d+)([A-Z]?)$/);return m?(m[1]+' '+m[2]+(m[3]||'')):p};
+function parseList(txt){const m=new Map();for(const line of String(txt||'').split(/\n/)){const [p,...r]=line.split(/[,;\t]/);const k=(p||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(k)m.set(k,r.join(',').trim())}return m}
+let L={dikenali:new Map(),hitam:new Map(),bayar:new Map()};
+const rebuildLists=()=>{L={dikenali:parseList(S.senaraiDikenali),hitam:parseList(S.senaraiHitam),bayar:parseList(S.senaraiBayar)}};
+rebuildLists();
 
-/* ---------- Storan (IndexedDB) ---------- */
-let db,rows=[];
-function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rekodPlat',1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('rekod',{keyPath:'id'});s.createIndex('plat','plat')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-const tx=(m)=>db.transaction('rekod',m).objectStore('rekod');
-const all=()=>new Promise(ok=>{const r=tx('readonly').getAll();r.onsuccess=()=>ok(r.result.sort((a,b)=>b.masa-a.masa));r.onerror=()=>ok([])});
-const put=o=>new Promise(ok=>{const r=tx('readwrite').put(o);r.onsuccess=ok;r.onerror=ok});
-const del=id=>new Promise(ok=>{const r=tx('readwrite').delete(id);r.onsuccess=ok;r.onerror=ok});
+const WARNA=[['Putih',[232,233,233]],['Hitam',[22,23,26]],['Kelabu',[100,103,106]],['Perak',[168,172,176]],['Merah',[165,28,32]],['Maroon',[95,22,32]],['Biru',[30,70,155]],['Biru gelap',[22,32,66]],['Hijau',[38,105,60]],['Kuning',[222,190,38]],['Oren',[220,110,28]],['Coklat',[105,72,44]],['Emas / beige',[192,168,122]]];
+const SWC=Object.fromEntries(WARNA.map(([n,c])=>[n,`rgb(${c})`]));
+const JENAMA=['Perodua','Proton','Honda','Toyota','Nissan','Mazda','Mitsubishi','Hyundai','Kia','BYD','Tesla','BMW','Mercedes-Benz','Volvo','Isuzu','Ford','Chery','Yamaha','Modenas','Suzuki','Lain-lain'];
+const JENIS=['Kereta','Motosikal','MPV / van','SUV','Pikap','Lori','Bas','Tidak pasti'];
 
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-const status=t=>$('status').textContent=t;
+/* ================= Storan IndexedDB ================= */
+let db=null,rows=[];
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('platscan',1);r.onupgradeneeded=()=>{r.result.createObjectStore('rekod',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const store=m=>db.transaction('rekod',m).objectStore('rekod');
+const idbAll=()=>new Promise(ok=>{if(!db)return ok([]);const r=store('readonly').getAll();r.onsuccess=()=>ok(r.result.sort((a,b)=>b.masa.localeCompare(a.masa)));r.onerror=()=>ok([])});
+const idbPut=o=>new Promise(ok=>{if(!db)return ok();const r=store('readwrite').put(o);r.onsuccess=ok;r.onerror=ok});
+const idbDel=id=>new Promise(ok=>{if(!db)return ok();const r=store('readwrite').delete(id);r.onsuccess=ok;r.onerror=ok});
 
-/* ---------- Kamera & AI ---------- */
-const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
-let stream=null,ocr=null,det=null,busy=false,lastShot=null,lastSaved={};
-async function initAI(){
+/* ================= Model AI ================= */
+const OCR_A='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_';
+let det=null,ocr=null,coco=null,aiBusy=false;
+async function loadModels(){
+  if(det&&ocr) return true;
+  $('dAI').className='dot wait';$('tAI').textContent='Memuat model…';
   try{
-    ocr=await Tesseract.createWorker('eng');
-    await ocr.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ',tessedit_pageseg_mode:'7'});
-  }catch(e){console.warn(e)}
-  try{det=await cocoSsd.load({base:'lite_mobilenet_v2'})}catch(e){console.warn(e)}
-  $('aiState').textContent=`AI: ${ocr?'plat ✓':'plat ✗'} · ${det?'kenderaan ✓':'kenderaan ✗'}`;
+    ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+    ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
+    det=await ort.InferenceSession.create(S.modelDet,{executionProviders:['wasm']});
+    ocr=await ort.InferenceSession.create(S.modelOcr,{executionProviders:['wasm']});
+    $('dAI').className='dot on';$('tAI').textContent='AI sedia';
+    if(S.kenderaanAI) loadCoco();
+    return true;
+  }catch(e){console.error(e);$('dAI').className='dot err';$('tAI').textContent='Model gagal';setStatus('Model tidak dapat dimuat: '+e.message+'. Pastikan folder "models" ada di sebelah index.html dan app dibuka melalui http/https.');return false}
 }
-$('btnCam').onclick=async()=>{
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('btnCam').textContent='Hidupkan kamera';status('Kamera dimatikan.');return}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function loadCoco(){
+  if(coco) return;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
-    vid.srcObject=stream;await vid.play();$('btnCam').textContent='Matikan kamera';status('Kamera aktif. Mengimbas…');
-  }catch(e){status('Kamera tidak dapat dibuka ('+e.name+'). Guna HTTPS dan benarkan akses kamera, atau guna "ambil gambar".')}
-};
-
-function grab(src,w,h){cv.width=w;cv.height=h;ctx.drawImage(src,0,0,w,h);return ctx.getImageData(0,0,w,h)}
-
-function plateCanvas(src,W,H,roi){
-  const c=document.createElement('canvas');const sx=roi.x*W,sy=roi.y*H,sw=roi.w*W,sh=roi.h*H;
-  const scale=Math.max(1,600/sw);c.width=sw*scale;c.height=sh*scale;
-  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);
-  const d=g.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;
-  for(let i=0;i<p.length;i+=4){const y=.299*p[i]+.587*p[i+1]+.114*p[i+2];p[i]=y;sum+=y}
-  const mean=sum/(p.length/4),inv=mean<120; // plat Malaysia biasanya putih atas hitam
-  for(let i=0;i<p.length;i+=4){let v=p[i]>mean?255:0;if(inv)v=255-v;p[i]=p[i+1]=p[i+2]=v}
-  g.putImageData(d,0,0);return c;
+    await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+    coco=await cocoSsd.load({base:'lite_mobilenet_v2'});
+    $('tAI').textContent='AI sedia + kenderaan';
+  }catch(e){console.warn('coco',e)}
 }
 
-function dominantColour(src,W,H,b){
-  // ambil bahagian tengah badan kenderaan (elak cermin & tayar)
-  const x=b[0]+b[2]*.2,y=b[1]+b[3]*.45,w=b[2]*.6,h=b[3]*.25;
-  const c=document.createElement('canvas');c.width=40;c.height=20;const g=c.getContext('2d',{willReadFrequently:true});
-  g.drawImage(src,x,y,w,h,0,0,40,20);const p=g.getImageData(0,0,40,20).data;
-  const count={};
-  for(let i=0;i<p.length;i+=4){const px=[p[i],p[i+1],p[i+2]];let best=null,bd=1e9;
-    for(const [n,c] of WARNA){const d=(px[0]-c[0])**2+(px[1]-c[1])**2+(px[2]-c[2])**2;if(d<bd){bd=d;best=n}}
-    count[best]=(count[best]||0)+1}
-  return Object.entries(count).sort((a,b)=>b[1]-a[1])[0][0];
+const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
+const hq=()=>{cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high'};
+// Pengesan plat (YOLOv9-t, 384x384, letterbox)
+async function detectPlates(src,W,H){
+  const N=384,regions=[[0,0,W,H]];
+  if(S.jubin){const tw=W*.6,th=H*.6;for(const [x,y] of [[0,0],[W-tw,0],[0,H-th],[W-tw,H-th]])regions.push([x,y,tw,th])}
+  let out=[];
+  for(const [rx,ry,rw,rh] of regions){
+    const s=Math.min(N/rw,N/rh),nw=Math.round(rw*s),nh=Math.round(rh*s),dx=(N-nw)/2,dy=(N-nh)/2;
+    cv.width=N;cv.height=N;hq();cx.fillStyle='#727272';cx.fillRect(0,0,N,N);cx.drawImage(src,rx,ry,rw,rh,dx,dy,nw,nh);
+    const px=cx.getImageData(0,0,N,N).data,f=new Float32Array(3*N*N),A=N*N;
+    for(let i=0,j=0;i<A;i++,j+=4){f[i]=px[j]/255;f[i+A]=px[j+1]/255;f[i+2*A]=px[j+2]/255}
+    const r=await det.run({[det.inputNames[0]]:new ort.Tensor('float32',f,[1,3,N,N])});
+    const o=r[det.outputNames[0]],d=o.data,n=o.dims[0];
+    for(let k=0;k<n;k++){const sc=d[k*7+6];if(sc<S.minYakinDet)continue;
+      const b=[(d[k*7+1]-dx)/s+rx,(d[k*7+2]-dy)/s+ry,(d[k*7+3]-dx)/s+rx,(d[k*7+4]-dy)/s+ry];
+      if(b[2]-b[0]<12||b[3]-b[1]<6)continue;out.push({box:b,sc})}
+  }
+  out.sort((a,b)=>b.sc-a.sc);const keep=[];for(const o of out)if(!keep.some(k=>iou(k.box,o.box)>.45))keep.push(o);
+  return keep.slice(0,12);
 }
-const JENIS={car:'Kereta',truck:'Lori',bus:'Bas',motorcycle:'Motosikal'};
+// Pembaca plat (CCT global, 64x128 RGB uint8)
+async function readPlates(src,dets){
+  if(!dets.length) return [];
+  const n=dets.length,u=new Uint8Array(n*64*128*3);
+  cv.width=128;cv.height=64;hq();
+  dets.forEach((d,k)=>{const [x1,y1,x2,y2]=d.box,w=x2-x1,h=y2-y1,px=w*.03,py=h*.06;
+    cx.drawImage(src,Math.max(0,x1-px),Math.max(0,y1-py),w+2*px,h+2*py,0,0,128,64);
+    const p=cx.getImageData(0,0,128,64).data;let o=k*64*128*3;for(let i=0;i<p.length;i+=4){u[o++]=p[i];u[o++]=p[i+1];u[o++]=p[i+2]}});
+  const r=await ocr.run({[ocr.inputNames[0]]:new ort.Tensor('uint8',u,[n,64,128,3])});
+  const o=r[ocr.outputNames[0]].data,SL=9,C=37;
+  return dets.map((d,k)=>{let t='',ps=[];for(let s=0;s<SL;s++){let bi=0,bv=-1;for(let c=0;c<C;c++){const v=o[(k*SL+s)*C+c];if(v>bv){bv=v;bi=c}}const ch=OCR_A[bi];if(ch!=='_'){t+=ch;ps.push(bv)}}
+    const conf=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:0,minc=ps.length?Math.min(...ps):0;
+    return {...d,raw:t,plat:normPlate(t),conf,minc}});
+}
 
-async function scan(src,W,H,manual){
-  if(busy||!ocr) return; busy=true;
-  try{
-    let veh=null;
-    if(det){const preds=(await det.detect(src)).filter(p=>JENIS[p.class]&&p.score>.45).sort((a,b)=>b.bbox[2]*b.bbox[3]-a.bbox[2]*a.bbox[3]);veh=preds[0]||null}
-    drawBox(veh,W,H);
-    // cuba kotak panduan dahulu, kemudian bahagian bawah kenderaan
-    const rois=[{x:.2,y:.62,w:.6,h:.16}];
-    if(veh){const [x,y,w,h]=veh.bbox;rois.push({x:(x+w*.2)/W,y:(y+h*.55)/H,w:(w*.6)/W,h:(h*.35)/H})}
-    let plate='';
-    for(const r of rois){
-      if(r.w<=0||r.h<=0) continue;
-      const {data}=await ocr.recognize(plateCanvas(src,W,H,r));
-      const cand=(data.text||'').split('\n').map(normPlate).find(validPlate);
-      if(cand&&data.confidence>45){plate=cand;break}
-    }
-    if(!plate){if(manual)status('Plat tidak terbaca. Rapatkan kamera atau taip sendiri.');busy=false;return}
-    const shot=document.createElement('canvas');shot.width=320;shot.height=Math.round(320*H/W);shot.getContext('2d').drawImage(src,0,0,shot.width,shot.height);
-    lastShot=shot.toDataURL('image/jpeg',.6);
-    fill(plate,veh?JENIS[veh.class]:null,veh?dominantColour(src,W,H,veh.bbox):null);
-    status(`Dikesan ${fmtPlate(plate)} pada ${new Date().toLocaleTimeString('ms-MY')}`);
-    if($('autoSave').checked){const t=lastSaved[plate];if(!t||Date.now()-t>120000) await save()}
-  }catch(e){console.warn(e);status('Ralat imbasan: '+e.message)}
-  busy=false;
+/* ================= Sumber video ================= */
+const vid=$('vid'),img=$('srcImg');
+let stream=null,running=false,srcKind='video',fileIsImage=false;
+async function listCams(){
+  try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    $('qCam').innerHTML=ds.length?ds.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Kamera '+(i+1))}</option>`).join(''):'<option value="">Kamera lalai</option>';
+    if(S.kameraId&&ds.some(d=>d.deviceId===S.kameraId))$('qCam').value=S.kameraId;
+  }catch(e){$('qCam').innerHTML='<option value="">Kamera lalai</option>'}
 }
-function drawBox(v,W,H){
-  document.querySelectorAll('.cam .box').forEach(e=>e.remove());if(!v) return;
-  const cam=$('cam'),r=cam.getBoundingClientRect(),s=Math.max(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2;
-  const b=document.createElement('div');b.className='box';const [x,y,w,h]=v.bbox;
-  Object.assign(b.style,{left:ox+x*s+'px',top:oy+y*s+'px',width:w*s+'px',height:h*s+'px'});cam.appendChild(b);
-}
-async function fill(plate,jenis,warna){
-  $('fPlate').value=fmtPlate(plate);plateInfo();
-  if(jenis) $('fJenis').value=jenis;
-  if(warna) $('fWarna').value=warna;
-  // isi automatik dari rekod lama (kenderaan yang pernah datang)
-  const prev=rows.find(r=>r.plat===plate);
-  if(prev){['jenama','model','kategori','nota'].forEach(k=>{const el={jenama:'fJenama',model:'fModel',kategori:'fKat',nota:'fNota'}[k];if(prev[k])$(el).value=prev[k]});
-    if(!warna&&prev.warna)$('fWarna').value=prev.warna;$('fJenama').onchange();
-    // arah berselang: kalau kali terakhir Masuk, kini Keluar
-    $('fArah').value=prev.arah==='Masuk'?'Keluar':'Masuk';
+function syncSrcUI(){const s=$('qSrc').value;$('qCam').classList.toggle('hide',s!=='kamera');}
+$('qSrc').onchange=()=>{S.sumber=$('qSrc').value;saveSet();syncSrcUI()};
+$('qCam').onchange=()=>{S.kameraId=$('qCam').value;saveSet()};
+function stopSource(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.pause();vid.removeAttribute('src');vid.srcObject=null;img.classList.add('hide');img.removeAttribute('src')}
+async function startSource(){
+  const s=$('qSrc').value;fileIsImage=false;srcKind='video';
+  if(!window.isSecureContext&&(s==='kamera'||s==='skrin'))throw new Error('Kamera/skrin perlu HTTPS (atau localhost).');
+  if(s==='kamera'){
+    const w=+S.resolusi;stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{deviceId:S.kameraId?{exact:S.kameraId}:undefined,facingMode:S.kameraId?undefined:'environment',width:{ideal:w},height:{ideal:Math.round(w*9/16)}}});
+    vid.srcObject=stream;await vid.play();listCams();
+  }else if(s==='skrin'){
+    stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:10},audio:false});vid.srcObject=stream;await vid.play();
+    stream.getVideoTracks()[0].onended=()=>stop();
+  }else if(s==='fail'){
+    const f=await new Promise(ok=>{const i=$('qFile');i.value='';i.onchange=()=>ok(i.files[0]);i.click()});
+    if(!f)throw new Error('Tiada fail dipilih.');
+    const u=URL.createObjectURL(f);
+    if(f.type.startsWith('image/')){fileIsImage=true;srcKind='img';img.src=u;await img.decode();img.classList.remove('hide')}
+    else{vid.src=u;vid.loop=false;await vid.play()}
+  }else if(s==='url'){
+    const u=S.urlStrim||prompt2();if(!u)throw new Error('Tetapkan URL strim dalam Admin → Sumber.');
+    if(/mjpe?g|\.cgi|snapshot|\.jpe?g/i.test(u)){srcKind='img';img.crossOrigin='anonymous';img.src=u;await img.decode();img.classList.remove('hide');
+      if(/snapshot|\.jpe?g/i.test(u))setInterval(()=>{if(running)img.src=u+(u.includes('?')?'&':'?')+'t='+Date.now()},S.selang)}
+    else{vid.crossOrigin='anonymous';vid.src=u;await vid.play()}
   }
 }
-function plateInfo(){
-  const p=normPlate($('fPlate').value);if(!p){$('plateInfo').textContent='—';return}
-  const n=rows.filter(r=>r.plat===p).length;
-  $('plateInfo').textContent=`Negeri: ${negeri(p)} · ${validPlate(p)?'format sah':'format tidak biasa'} · ${n?`pernah direkod ${n} kali`:'kenderaan baharu'}`;
+const prompt2=()=>'';
+const srcEl=()=>srcKind==='img'?img:vid;
+const srcSize=()=>srcKind==='img'?[img.naturalWidth,img.naturalHeight]:[vid.videoWidth,vid.videoHeight];
+const srcReady=()=>srcKind==='img'?img.complete&&img.naturalWidth>0:vid.readyState>=2&&!vid.ended;
+
+/* ================= GPS & wake lock ================= */
+let gpsNow=null,gpsWatch=null,wake=null;
+function startGps(){if(!S.gps||!navigator.geolocation||gpsWatch!==null)return;$('dGps').className='dot wait';
+  gpsWatch=navigator.geolocation.watchPosition(p=>{gpsNow=p.coords;$('dGps').className='dot on'},()=>{$('dGps').className='dot err'},{enableHighAccuracy:true,maximumAge:3000,timeout:15000})}
+function stopGps(){if(gpsWatch!==null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null}$('dGps').className='dot'}
+async function lockScreen(){try{if(S.wakeLock&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(running&&document.visibilityState==='visible')lockScreen()});
+
+/* ================= Gelung imbasan ================= */
+const ov=$('ov'),og=ov.getContext('2d');
+let tracks=[],recentCommits=[],lastLoopMs=0;
+$('bStart').onclick=()=>running?stop():start();
+async function start(){
+  try{
+    $('bStart').disabled=true;setStatus('Memulakan…');
+    if(!await loadModels()){$('bStart').disabled=false;return}
+    await startSource();
+    running=true;$('idle').classList.add('hide');$('fps').classList.remove('hide');
+    $('bStart').textContent='Henti';$('bStart').className='r big';$('bStart').disabled=false;
+    startGps();lockScreen();setStatus('Mengimbas… semua plat dalam gambar akan direkod sendiri.');
+    loop();
+  }catch(e){console.error(e);setStatus('Tidak dapat mula: '+(e.message||e.name));$('bStart').disabled=false;stopSource()}
 }
-$('fPlate').oninput=plateInfo;
-
-setInterval(()=>{if(stream&&$('auto').checked&&vid.readyState>=2&&!busy) scan(vid,vid.videoWidth,vid.videoHeight,false)},1800);
-$('btnSnap').onclick=()=>{if(stream&&vid.readyState>=2) scan(vid,vid.videoWidth,vid.videoHeight,true);else status('Hidupkan kamera atau ambil gambar dahulu.')};
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{status('Mengimbas gambar…');scan(img,img.naturalWidth,img.naturalHeight,true)};img.src=URL.createObjectURL(f)};
-
-/* ---------- Simpan ---------- */
-async function save(){
-  const plat=normPlate($('fPlate').value);
-  if(!plat){toast('Masukkan no. plat');return}
-  const o={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),masa:Date.now(),plat,negeri:negeri(plat),
-    jenis:$('fJenis').value,jenama:$('fJenama').value,model:$('fModel').value.trim(),warna:$('fWarna').value,
-    arah:$('fArah').value,kategori:$('fKat').value,nota:$('fNota').value.trim(),gambar:lastShot};
-  await put(o);lastSaved[plat]=o.masa;rows=await all();render();toast(`Disimpan: ${fmtPlate(plat)}`);clearForm();
+function stop(){running=false;stopSource();stopGps();try{wake&&wake.release()}catch(e){}wake=null;
+  $('bStart').textContent='Mula imbas';$('bStart').className='p big';$('idle').classList.remove('hide');$('fps').classList.add('hide');og.clearRect(0,0,ov.width,ov.height);setStatus('Dihentikan.')}
+async function loop(){
+  while(running){
+    const t0=performance.now();
+    if(srcReady()&&!aiBusy){
+      aiBusy=true;
+      try{
+        const [W,H]=srcSize(),el=srcEl();
+        // salin frame sekali supaya semua langkah guna gambar sama
+        const fr=document.createElement('canvas');fr.width=W;fr.height=H;fr.getContext('2d').drawImage(el,0,0,W,H);
+        const dets=await detectPlates(fr,W,H);
+        const reads=await readPlates(fr,dets);
+        drawOverlay(reads,W,H);
+        await handleReads(reads,fr,W,H);
+        lastLoopMs=performance.now()-t0;$('fps').textContent=`${Math.round(lastLoopMs)} ms · ${dets.length} plat`;
+      }catch(e){console.error(e);setStatus('Ralat imbasan: '+e.message)}
+      aiBusy=false;
+      if(fileIsImage){await flushTracks(true);setStatus('Gambar selesai diimbas.');running=false;$('bStart').textContent='Mula imbas';$('bStart').className='p big';break}
+    }
+    if(srcKind==='video'&&vid.ended){await flushTracks(true);stop();setStatus('Video tamat — imbasan selesai.');break}
+    await sleep(Math.max(30,S.selang-(performance.now()-t0)));
+  }
 }
-function clearForm(){['fPlate','fModel','fNota'].forEach(i=>$(i).value='');$('fJenama').value='';$('fWarna').value='';lastShot=null;plateInfo()}
-$('btnSave').onclick=save;$('btnClear').onclick=clearForm;
+function drawOverlay(reads,W,H){
+  const r=ov.getBoundingClientRect(),dpr=devicePixelRatio||1;ov.width=r.width*dpr;ov.height=r.height*dpr;
+  const s=Math.min(ov.width/W,ov.height/H),ox=(ov.width-W*s)/2,oy=(ov.height-H*s)/2;
+  og.clearRect(0,0,ov.width,ov.height);og.lineWidth=3*dpr;og.font=`700 ${15*dpr}px system-ui`;
+  for(const d of reads){const [x1,y1,x2,y2]=d.box,ok=validPlate(d.plat)&&d.conf>=S.minYakin;
+    og.strokeStyle=ok?'#22d07a':'#e9a400';og.strokeRect(ox+x1*s,oy+y1*s,(x2-x1)*s,(y2-y1)*s);
+    const t=(d.plat?fmtPlate(d.plat):'?')+` ${Math.round(d.conf*100)}%`,tw=og.measureText(t).width+10*dpr;
+    og.fillStyle=ok?'#22d07a':'#e9a400';og.fillRect(ox+x1*s,oy+y1*s-22*dpr,tw,21*dpr);og.fillStyle='#000';og.fillText(t,ox+x1*s+5*dpr,oy+y1*s-6*dpr)}
+}
+/* Penjejakan + undian: satu plat perlu dibaca beberapa kali sebelum direkod */
+async function handleReads(reads,fr,W,H){
+  const now=Date.now();
+  for(const d of reads){
+    if(!d.plat||d.plat.length<2||d.minc<.25)continue;
+    let t=tracks.find(t=>now-t.last<4000&&(iou(t.box,d.box)>.25||lev(t.best,d.plat)<=1));
+    if(!t){t={id:uid(),votes:new Map(),box:d.box,last:now,first:now,best:d.plat,n:0,done:false,crop:null,cropConf:0};tracks.push(t)}
+    const v=t.votes.get(d.plat)||{n:0,c:0};v.n++;v.c+=d.conf;t.votes.set(d.plat,v);t.n++;t.last=now;t.box=d.box;
+    t.best=[...t.votes].sort((a,b)=>b[1].c-a[1].c)[0][0];
+    if(d.conf>t.cropConf){t.cropConf=d.conf;t.crop=snap(fr,W,H,d.box);t.frame=fr;t.fw=W;t.fh=H;t.dbox=d.box}
+    const bv=t.votes.get(t.best),avg=bv.c/bv.n;
+    if(!t.done&&bv.n>=S.minBacaan&&avg>=S.minYakin&&validPlate(t.best)){t.done=true;await commit(t,avg)}
+  }
+  await flushTracks(false);
+}
+async function flushTracks(all){
+  const now=Date.now();
+  for(const t of tracks){
+    if(t.done)continue;
+    if(all||now-t.last>4000){ // plat hilang dari skrin — rekod jika cukup yakin walau bacaan sekali (kenderaan laju)
+      const bv=t.votes.get(t.best),avg=bv.c/bv.n;
+      if(validPlate(t.best)&&avg>=Math.max(S.minYakin,.8)&&(bv.n>=S.minBacaan||S.minBacaan<=1||fileIsImage||all)){t.done=true;await commit(t,avg)}
+    }
+  }
+  tracks=tracks.filter(t=>now-t.last<6000&&!all);
+}
+function snap(fr,W,H,b){
+  const [x1,y1,x2,y2]=b,w=x2-x1,h=y2-y1;
+  const pc=document.createElement('canvas');pc.width=Math.min(240,Math.max(120,w));pc.height=Math.round(pc.width*h/w);pc.getContext('2d').drawImage(fr,x1,y1,w,h,0,0,pc.width,pc.height);
+  return pc.toDataURL('image/jpeg',.8);
+}
+function vehicleShot(fr,W,H,b,vb){
+  let x,y,w,h;
+  if(vb){[x,y,w,h]=vb}else{const pw=b[2]-b[0],ph=b[3]-b[1],cxm=(b[0]+b[2])/2;w=pw*4.2;h=ph*7;x=cxm-w/2;y=b[3]-h*.82}
+  x=Math.max(0,x);y=Math.max(0,y);w=Math.min(W-x,w);h=Math.min(H-y,h);
+  const c=document.createElement('canvas');c.width=360;c.height=Math.max(1,Math.round(360*h/w));c.getContext('2d').drawImage(fr,x,y,w,h,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.7);
+}
+function colourOf(fr,b,vb){
+  let x,y,w,h;
+  if(vb){[x,y,w,h]=vb;x+=w*.15;y+=h*.4;w*=.7;h*=.22}
+  else{const pw=b[2]-b[0],ph=b[3]-b[1];x=b[0]-pw*.6;w=pw*2.2;y=b[1]-ph*2.6;h=ph*1.4} // panel di atas plat (bonet/bumper)
+  const c=document.createElement('canvas');c.width=36;c.height=16;const g=c.getContext('2d',{willReadFrequently:true});
+  try{g.drawImage(fr,Math.max(0,x),Math.max(0,y),Math.max(1,w),Math.max(1,h),0,0,36,16)}catch(e){return''}
+  const p=g.getImageData(0,0,36,16).data,cnt={};
+  for(let i=0;i<p.length;i+=4){let best='',bd=1e9;for(const [n,c] of WARNA){const dd=(p[i]-c[0])**2+(p[i+1]-c[1])**2+(p[i+2]-c[2])**2;if(dd<bd){bd=dd;best=n}}cnt[best]=(cnt[best]||0)+1}
+  return Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+}
+const COCO={car:'Kereta',truck:'Lori',bus:'Bas',motorcycle:'Motosikal'};
 
-/* ---------- Senarai ---------- */
-const sameDay=(t,d)=>{const x=new Date(t);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`===d};
-function filtered(){const q=$('q').value.trim().toUpperCase().replace(/\s/g,''),d=$('dt').value;
-  return rows.filter(r=>(!d||sameDay(r.masa,d))&&(!q||[r.plat,r.jenama,r.model,r.warna,r.jenis,r.kategori,r.nota].join(' ').toUpperCase().replace(/\s/g,'').includes(q)))}
-function render(){
-  const f=filtered(),today=new Date();const td=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-  const tRows=rows.filter(r=>sameDay(r.masa,td));
-  $('stats').innerHTML=[['Hari ini',tRows.length],['Masuk',tRows.filter(r=>r.arah==='Masuk').length],['Keluar',tRows.filter(r=>r.arah==='Keluar').length],['Plat unik',new Set(rows.map(r=>r.plat)).size],['Jumlah rekod',rows.length]].map(([k,v])=>`<div><b>${v}</b><small>${k}</small></div>`).join('');
-  $('tb').innerHTML=f.slice(0,300).map(r=>`<tr>
+/* ================= Rekod baharu ================= */
+async function commit(t,conf){
+  const plat=t.best,now=Date.now();
+  recentCommits=recentCommits.filter(c=>now-c.t<S.sejukSaat*1000);
+  if(recentCommits.some(c=>c.p===plat||(lev(c.p,plat)<=1&&plat.length>=4)))return; // tempoh bertenang
+  recentCommits.push({p:plat,t:now});
+  const fr=t.frame,W=t.fw,H=t.fh,b=t.dbox;
+  let vb=null,jenis='';
+  if(coco&&fr){try{const cx0=(b[0]+b[2])/2,cy0=(b[1]+b[3])/2;
+    const ps=(await coco.detect(fr)).filter(p=>COCO[p.class]&&p.score>.35&&cx0>=p.bbox[0]&&cx0<=p.bbox[0]+p.bbox[2]&&cy0>=p.bbox[1]&&cy0<=p.bbox[1]+p.bbox[3]).sort((a,b)=>a.bbox[2]*a.bbox[3]-b.bbox[2]*b.bbox[3]);
+    if(ps[0]){vb=ps[0].bbox;jenis=COCO[ps[0].class]}}catch(e){}}
+  if(!jenis){const ar=(b[3]-b[1])/(b[2]-b[0]);jenis=ar>.45?'Motosikal':'Kereta'}
+  const prev=rows.find(r=>r.plat===plat);
+  const known=L.dikenali.get(plat),black=L.hitam.get(plat);
+  let arah=S.arahLalai;
+  if(arah==='auto'){const lastToday=rows.find(r=>r.plat===plat&&r.masa.slice(0,10)===ymd(new Date()));arah=lastToday&&lastToday.arah==='Masuk'?'Keluar':'Masuk'}
+  if(S.mod!=='pengawal')arah='';
+  const rec={
+    id:uid(),masa:new Date().toISOString(),masa_tempatan:new Date().toLocaleString('ms-MY'),
+    plat,plat_papar:fmtPlate(plat),negeri:negeri(plat),keyakinan:+conf.toFixed(3),bacaan:t.n,
+    jenis:prev?.jenis&&prev.jenis!=='Tidak pasti'&&!vb?prev.jenis:jenis,warna:colourOf(fr,b,vb)||prev?.warna||'',
+    jenama:prev?.jenama||'',model:prev?.model||'',
+    arah,kategori:known!==undefined?'Dikenali':(black!==undefined?'Senarai hitam':(prev?.kategori&&prev.kategori!=='Senarai hitam'?prev.kategori:S.kategoriLalai)),
+    label:known||black||'',mod:S.mod,lokasi:S.lokasi,peranti:S.peranti,
+    lat:gpsNow?+gpsNow.latitude.toFixed(6):null,lng:gpsNow?+gpsNow.longitude.toFixed(6):null,
+    kelajuan_kmj:gpsNow&&gpsNow.speed!=null?Math.round(gpsNow.speed*3.6):null,
+    status_bayar:'',senarai_hitam:black!==undefined,insiden:false,nota:'',
+    gambar:S.simpanGambar&&fr?vehicleShot(fr,W,H,b,vb):'',gambar_plat:S.simpanGambar?t.crop:'',synced:false
+  };
+  if(S.mod==='penguatkuasa')rec.status_bayar=await semakBayar(plat);
+  await idbPut(rec);rows.unshift(rec);
+  alertFor(rec);renderFeed();renderTable();scheduleJsonWrite();
+}
+async function semakBayar(p){
+  try{
+    if(S.semakSumber==='senarai'){
+      if(!L.bayar.has(p))return'TIDAK BAYAR';
+      const ex=L.bayar.get(p);if(ex){const d=new Date(ex.replace(' ','T'));if(!isNaN(d)&&d<new Date())return'TAMAT'}return'BAYAR';
+    }
+    if(S.semakSumber==='server'&&S.semakUrl){
+      const u=new URL(S.semakUrl);u.searchParams.set('action','semak');u.searchParams.set('plat',p);if(S.apiKey)u.searchParams.set('key',S.apiKey);
+      const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),6000);
+      const j=await(await fetch(u,{signal:ctl.signal})).json();clearTimeout(to);
+      return j.bayar===true?'BAYAR':(j.status||'TIDAK BAYAR');
+    }
+  }catch(e){console.warn(e);return'GAGAL SEMAK'}
+  return'';
+}
+function alertFor(r){
+  const B=$('banner');let cls='',msg='';
+  if(r.senarai_hitam){cls='no';msg=`AMARAN: ${r.plat_papar} dalam senarai hitam${r.label?' — '+r.label:''}`;beep(520,260,3)}
+  else if(r.status_bayar==='TIDAK BAYAR'||r.status_bayar==='TAMAT'){cls='no';msg=`${r.plat_papar} — ${r.status_bayar==='TAMAT'?'TEMPOH PARKIR TAMAT':'TIDAK BAYAR PARKIR'}`;beep(440,220,2)}
+  else if(r.status_bayar==='BAYAR'){cls='ok';msg=`${r.plat_papar} — Sudah bayar`;beep(1000,90)}
+  else if(r.status_bayar==='GAGAL SEMAK'){cls='w';msg=`${r.plat_papar} — Semakan bayaran gagal (talian?)`;beep(700,120)}
+  else{beep(1200,60)}
+  if(msg){B.innerHTML=`<div class="banner ${cls}"><span class="plate">${esc(r.plat_papar)}</span><span>${esc(msg)}</span></div>`;clearTimeout(B._t);B._t=setTimeout(()=>B.innerHTML='',15000)}
+  setStatus(`Direkod: ${r.plat_papar} (${Math.round(r.keyakinan*100)}%) pada ${new Date(r.masa).toLocaleTimeString('ms-MY')}`);
+}
+$('bIncident').onclick=async()=>{
+  const now=Date.now(),win=rows.filter(r=>now-new Date(r.masa)<120000);
+  for(const r of win){r.insiden=true;r.synced=false;r.nota=(r.nota?r.nota+' | ':'')+'Insiden '+new Date().toLocaleTimeString('ms-MY');await idbPut(r)}
+  beep(660,150,2);setStatus(`${win.length} kenderaan dalam 2 minit terakhir ditanda sebagai insiden.`);renderFeed();renderTable();scheduleJsonWrite();
+};
+
+/* ================= Paparan ================= */
+function statusTags(r){
+  let h='';
+  if(r.status_bayar)h+=`<span class="tag ${r.status_bayar==='BAYAR'?'ok':(r.status_bayar==='GAGAL SEMAK'?'w':'no')}">${esc(r.status_bayar)}</span> `;
+  if(r.senarai_hitam)h+='<span class="tag no">Senarai hitam</span> ';
+  if(r.insiden)h+='<span class="tag w">Insiden</span> ';
+  if(r.kategori==='Dikenali')h+='<span class="tag ok">Dikenali</span> ';
+  if(S.simpan!=='lokal'&&!r.synced)h+='<span class="tag">Belum sync</span>';
+  return h;
+}
+function renderFeed(){
+  const list=rows.slice(0,40);
+  $('feed').innerHTML=list.length?list.map(r=>`<div class="card${r.senarai_hitam||r.status_bayar==='TIDAK BAYAR'?' alert':''}">
+    <img src="${esc(r.gambar||r.gambar_plat||'')}" alt="">
+    <div><div class="row" style="justify-content:space-between"><span class="plate">${esc(r.plat_papar)}</span><button class="g" data-edit="${esc(r.id)}">Sunting</button></div>
+    <div class="meta"><span class="tag">${esc(new Date(r.masa).toLocaleTimeString('ms-MY'))}</span>${r.arah?`<span class="tag">${esc(r.arah)}</span>`:''}<span class="tag">${esc(r.jenis)}</span>${r.warna?`<span class="tag"><span class="sw" style="background:${SWC[r.warna]||'#0000'}"></span> ${esc(r.warna)}</span>`:''}${r.jenama?`<span class="tag">${esc(r.jenama+' '+r.model)}</span>`:''}${r.label?`<span class="tag">${esc(r.label)}</span>`:''}${statusTags(r)}</div></div></div>`).join(''):'<p class="mut">Belum ada kenderaan dikesan.</p>';
+}
+let limit=200;
+function filtered(){
+  const q=$('fQ').value.trim().toUpperCase().replace(/\s/g,''),d=$('fD').value,s=$('fS').value;
+  return rows.filter(r=>(!d||ymd(new Date(r.masa))===d)
+    &&(!s||(s==='insiden'&&r.insiden)||(s==='hitam'&&r.senarai_hitam)||(s==='belum'&&!r.synced)||r.status_bayar===s)
+    &&(!q||[r.plat,r.jenama,r.model,r.warna,r.jenis,r.kategori,r.label,r.nota,r.lokasi].join('|').toUpperCase().replace(/\s/g,'').includes(q)));
+}
+function renderTable(){
+  const f=filtered(),td=ymd(new Date()),T=rows.filter(r=>ymd(new Date(r.masa))===td);
+  const st=[['Hari ini',T.length],['Plat unik hari ini',new Set(T.map(r=>r.plat)).size]];
+  if(S.mod==='pengawal')st.push(['Masuk',T.filter(r=>r.arah==='Masuk').length],['Keluar',T.filter(r=>r.arah==='Keluar').length]);
+  if(S.mod==='penguatkuasa')st.push(['Tidak bayar',T.filter(r=>r.status_bayar==='TIDAK BAYAR'||r.status_bayar==='TAMAT').length]);
+  st.push(['Insiden',rows.filter(r=>r.insiden).length],['Jumlah rekod',rows.length]);
+  if(S.simpan!=='lokal')st.push(['Belum sync',rows.filter(r=>!r.synced).length]);
+  $('stats').innerHTML=st.map(([k,v])=>`<div><b>${v}</b><small>${k}</small></div>`).join('');
+  $('today').textContent=`${T.length} kenderaan hari ini`;
+  $('tb').innerHTML=f.slice(0,limit).map(r=>`<tr>
     <td>${esc(new Date(r.masa).toLocaleString('ms-MY',{dateStyle:'short',timeStyle:'medium'}))}</td>
-    <td>${r.gambar?`<img src="${esc(r.gambar)}" alt="">`:''}</td>
-    <td><b>${esc(fmtPlate(r.plat))}</b></td><td>${esc(r.negeri)}</td><td>${esc(r.jenis)}</td>
+    <td>${r.gambar_plat||r.gambar?`<img src="${esc(r.gambar_plat||r.gambar)}" alt="">`:''}</td>
+    <td><b>${esc(r.plat_papar)}</b> <span class="mut">${Math.round((r.keyakinan||0)*100)}%</span></td><td>${esc(r.negeri)}</td><td>${esc(r.jenis)}</td>
     <td>${esc([r.jenama,r.model].filter(Boolean).join(' '))}</td>
-    <td>${r.warna?`<span class="sw" style="background:${SWC[r.warna]||'transparent'}"></span> `:''}${esc(r.warna)}</td>
-    <td>${esc(r.arah)}</td><td>${esc(r.kategori)}</td><td>${esc(r.nota)}</td>
-    <td><button class="d" data-del="${esc(r.id)}" aria-label="Padam">✕</button></td></tr>`).join('')||'<tr><td colspan="11">Tiada rekod.</td></tr>';
+    <td>${r.warna?`<span class="sw" style="background:${SWC[r.warna]||'#0000'}"></span> ${esc(r.warna)}`:''}</td>
+    <td>${esc(r.arah)}</td><td>${esc(r.kategori)}${r.label?' · '+esc(r.label):''}</td><td>${statusTags(r)}</td>
+    <td>${r.lat!=null?`<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank" rel="noopener">${esc(r.lokasi||'Peta')}</a>`:esc(r.lokasi)}${r.kelajuan_kmj!=null?` · ${r.kelajuan_kmj} km/j`:''}</td>
+    <td>${esc(r.nota)}</td><td><button class="g" data-edit="${esc(r.id)}">Sunting</button></td></tr>`).join('')||'<tr><td colspan="13">Tiada rekod.</td></tr>';
+  $('bMore').classList.toggle('hide',f.length<=limit);$('cnt').textContent=`${Math.min(limit,f.length)} daripada ${f.length} rekod`;
+  updateSyncChip();
 }
-$('tb').onclick=async e=>{const id=e.target.dataset.del;if(id){await del(id);rows=await all();render()}};
-$('q').oninput=render;$('dt').onchange=render;
+$('bMore').onclick=()=>{limit+=200;renderTable()};
+['fQ','fD','fS'].forEach(i=>$(i).addEventListener('input',()=>{limit=200;renderTable()}));
+document.addEventListener('click',e=>{const id=e.target.closest('[data-edit]')?.dataset.edit;if(id)openEdit(id);if(e.target.matches('[data-close]'))e.target.closest('dialog').close()});
 
-$('btnCsv').onclick=()=>{
-  const h=['Masa','No Plat','Negeri','Jenis','Jenama','Model','Warna','Arah','Kategori','Catatan'];
-  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  const csv=[h.join(',')].concat(filtered().map(r=>[new Date(r.masa).toLocaleString('ms-MY'),fmtPlate(r.plat),r.negeri,r.jenis,r.jenama,r.model,r.warna,r.arah,r.kategori,r.nota].map(q).join(','))).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=`rekod-plat-${new Date().toLocaleDateString('en-CA')}.csv`;a.click();
+/* ================= Sunting rekod ================= */
+let editing=null;
+const EF=[['plat','No. plat','text'],['jenis','Jenis','sel',JENIS],['warna','Warna','sel',['',...WARNA.map(w=>w[0])]],['jenama','Jenama','sel',['',...JENAMA]],['model','Model','text'],['arah','Arah','sel',['','Masuk','Keluar']],['kategori','Kategori','sel',['Pelawat','Penduduk','Dikenali','Penghantaran','Kontraktor','Senarai hitam','Lain-lain']],['status_bayar','Status bayaran','sel',['','BAYAR','TIDAK BAYAR','TAMAT','GAGAL SEMAK']],['nota','Catatan','text']];
+function openEdit(id){
+  editing=rows.find(r=>r.id===id);if(!editing)return;
+  $('eImg').src=editing.gambar||'';$('ePlate').src=editing.gambar_plat||'';
+  $('eForm').innerHTML=EF.map(([k,l,t,o])=>`<label>${l}${t==='sel'?`<select data-k="${k}">${o.map(v=>`<option${v===editing[k]?' selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input data-k="${k}" value="${esc(editing[k])}">`}</label>`).join('')
+    +`<label class="ck"><input type="checkbox" data-k="insiden"${editing.insiden?' checked':''}> Tanda sebagai insiden</label>`;
+  $('dlgEdit').showModal();
+}
+$('eSave').onclick=async()=>{
+  for(const el of $('eForm').querySelectorAll('[data-k]')){const k=el.dataset.k;editing[k]=el.type==='checkbox'?el.checked:el.value.trim()}
+  editing.plat=normPlate(editing.plat);editing.plat_papar=fmtPlate(editing.plat);editing.negeri=negeri(editing.plat);editing.synced=false;
+  await idbPut(editing);$('dlgEdit').close();renderFeed();renderTable();scheduleJsonWrite();
 };
-let wipeArm=0;
-$('btnWipe').onclick=async()=>{
-  if(Date.now()-wipeArm>4000){wipeArm=Date.now();toast('Tekan sekali lagi untuk padam semua');return}
-  const r=tx('readwrite').clear();r.onsuccess=async()=>{rows=[];render();toast('Semua rekod dipadam')};
-};
+let delArm=0;
+$('eDel').onclick=async()=>{if(Date.now()-delArm>3000){delArm=Date.now();$('eDel').textContent='Tekan lagi untuk padam';return}
+  $('eDel').textContent='Padam rekod';await idbDel(editing.id);rows=rows.filter(r=>r!==editing);$('dlgEdit').close();renderFeed();renderTable();scheduleJsonWrite()};
 
+/* ================= Simpan ke server (sync) ================= */
+let syncing=false;
+function updateSyncChip(){
+  const n=rows.filter(r=>!r.synced).length;
+  if(S.simpan==='lokal'){$('tSync').textContent='Simpan: peranti';$('dSync').className='dot on';return}
+  $('tSync').textContent=n?`Belum sync: ${n}`:'Server: terkini';$('dSync').className='dot '+(n?'wait':'on');
+}
+async function syncNow(){
+  if(syncing||S.simpan==='lokal'||!S.serverUrl)return;
+  const pend=rows.filter(r=>!r.synced).slice(0,15);if(!pend.length)return;
+  syncing=true;
+  try{
+    const body={action:'simpan',key:S.apiKey,peranti:S.peranti,rekod:pend.map(r=>{const o={...r};delete o.synced;if(!S.gambarKeServer){delete o.gambar;delete o.gambar_plat}return o})};
+    const res=await fetch(S.serverUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+    const j=await res.json();if(!j.ok)throw new Error(j.ralat||'Server menolak');
+    const done=new Set(j.ids||pend.map(r=>r.id));
+    for(const r of pend)if(done.has(r.id)){r.synced=true;if(S.simpan==='server')await idbDel(r.id);else await idbPut(r)}
+    if(S.simpan==='server')rows=rows.filter(r=>!(r.synced&&done.has(r.id))||rows.indexOf(r)<40);
+  }catch(e){console.warn(e);$('dSync').className='dot err';$('tSync').textContent='Sync gagal — cuba lagi';syncing=false;return}
+  syncing=false;renderTable();
+}
+setInterval(syncNow,Math.max(5,S.syncSaat)*1000);
+addEventListener('online',syncNow);
+
+/* ================= Fail JSON berterusan (Chrome/Edge desktop) ================= */
+let jsonHandle=null,jsonTimer=null;
+function scheduleJsonWrite(){if(!jsonHandle)return;clearTimeout(jsonTimer);jsonTimer=setTimeout(writeJson,1500)}
+async function writeJson(){try{const w=await jsonHandle.createWritable();await w.write(JSON.stringify(rows.map(r=>{const o={...r};delete o.synced;return o}),null,1));await w.close()}catch(e){console.warn(e);setStatus('Gagal tulis fail JSON: '+e.message)}}
+async function pickJson(){
+  if(!window.showSaveFilePicker){alertMsg('Pelayar ini tidak menyokong simpan terus ke fail. Guna Chrome/Edge di PC, atau eksport JSON secara manual.');return}
+  try{jsonHandle=await showSaveFilePicker({suggestedName:`platscan-${S.peranti}.json`,types:[{description:'JSON',accept:{'application/json':['.json']}}]});await writeJson();alertMsg('Fail JSON dipilih. Setiap rekod baharu akan ditulis ke fail ini secara automatik.')}catch(e){}
+}
+
+/* ================= Eksport / import ================= */
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const COLS=['id','masa','plat','plat_papar','negeri','keyakinan','bacaan','jenis','warna','jenama','model','arah','kategori','label','mod','lokasi','peranti','lat','lng','kelajuan_kmj','status_bayar','senarai_hitam','insiden','nota'];
+const stamp=()=>new Date().toLocaleDateString('en-CA');
+function exportCsv(list){const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;download(`platscan-${stamp()}.csv`,'﻿'+[COLS.join(',')].concat(list.map(r=>COLS.map(c=>q(c==='masa'?new Date(r.masa).toLocaleString('sv-SE'):r[c])).join(','))).join('\r\n'),'text/csv')}
+function exportJson(list,img){download(`platscan-${stamp()}.json`,JSON.stringify(list.map(r=>{const o={...r};delete o.synced;if(!img){delete o.gambar;delete o.gambar_plat}return o}),null,1),'application/json')}
+function exportSql(list){
+  const v=x=>x==null||x===''?'NULL':(typeof x==='number'?x:(typeof x==='boolean'?(x?1:0):`'${String(x).replace(/'/g,"''")}'`));
+  const ddl=`CREATE TABLE IF NOT EXISTS rekod_kenderaan (\n  id VARCHAR(32) PRIMARY KEY,\n  masa DATETIME NOT NULL,\n  plat VARCHAR(16) NOT NULL,\n  plat_papar VARCHAR(20),\n  negeri VARCHAR(40),\n  keyakinan DECIMAL(4,3),\n  bacaan INT,\n  jenis VARCHAR(20),\n  warna VARCHAR(20),\n  jenama VARCHAR(40),\n  model VARCHAR(60),\n  arah VARCHAR(10),\n  kategori VARCHAR(30),\n  label VARCHAR(120),\n  mod VARCHAR(20),\n  lokasi VARCHAR(120),\n  peranti VARCHAR(40),\n  lat DECIMAL(9,6),\n  lng DECIMAL(9,6),\n  kelajuan_kmj INT,\n  status_bayar VARCHAR(20),\n  senarai_hitam TINYINT(1),\n  insiden TINYINT(1),\n  nota TEXT\n);\nCREATE INDEX idx_plat_masa ON rekod_kenderaan (plat, masa);\n\n`;
+  download(`platscan-${stamp()}.sql`,ddl+list.map(r=>`INSERT INTO rekod_kenderaan (${COLS.join(',')}) VALUES (${COLS.map(c=>c==='masa'?v(new Date(r.masa).toLocaleString('sv-SE')):v(r[c])).join(',')});`).join('\n')+'\n','application/sql');
+}
+async function importJson(file){
+  try{const arr=JSON.parse(await file.text());if(!Array.isArray(arr))throw new Error('Format bukan senarai');
+    let n=0;for(const o of arr){if(!o||!o.plat||!o.masa)continue;o.id=o.id||uid();o.synced=o.synced??true;await idbPut(o);n++}
+    rows=await idbAll();renderFeed();renderTable();alertMsg(`${n} rekod diimport.`)}catch(e){alertMsg('Import gagal: '+e.message)}
+}
+$('bCsv').onclick=()=>exportCsv(filtered());$('bJson').onclick=()=>exportJson(filtered(),false);
+
+/* ================= Panel admin ================= */
+function alertMsg(t){$('saveMsg').textContent=t;setStatus(t)}
+const TABS=[
+ ['mod','Mod & lokasi',()=>`
+  <div class="fg">
+   <label>Mod penggunaan<select data-s="mod">
+     <option value="pengawal">Pengawal taman — rekod keluar masuk (CCTV / kamera)</option>
+     <option value="penguatkuasa">Penguatkuasa — semak bayaran parkir</option>
+     <option value="pemandu">Pemandu — rekod plat semasa memandu (dashcam)</option></select></label>
+   <label>Nama lokasi / pintu<input data-s="lokasi"></label>
+   <label>ID peranti<input data-s="peranti"></label>
+   <label>Arah lalai (mod pengawal)<select data-s="arahLalai"><option value="auto">Automatik (masuk ↔ keluar berselang)</option><option value="Masuk">Sentiasa Masuk (kamera pintu masuk)</option><option value="Keluar">Sentiasa Keluar (kamera pintu keluar)</option></select></label>
+   <label>Kategori lalai kenderaan baharu<select data-s="kategoriLalai"><option>Pelawat</option><option>Penduduk</option><option>Lain-lain</option></select></label>
+   <label class="ck"><input type="checkbox" data-s="gps"> Rekod lokasi GPS & kelajuan</label>
+   <label class="ck"><input type="checkbox" data-s="wakeLock"> Skrin sentiasa hidup semasa imbas</label>
+   <label class="ck"><input type="checkbox" data-s="bunyi"> Bunyi bila kenderaan direkod / amaran</label>
+  </div>
+  <p class="note">Mod <b>Pemandu</b> memaparkan butang <b>Tanda insiden</b>: semua plat yang direkod dalam 2 minit terakhir ditanda supaya mudah dicari jika berlaku kemalangan. Hidupkan GPS untuk rekod tempat kejadian.</p>`],
+ ['sumber','Sumber video',()=>`
+  <div class="fg">
+   <label>Sumber lalai<select data-s="sumber"><option value="kamera">Kamera peranti / USB / capture card</option><option value="skrin">Tangkap skrin (perisian NVR/CCTV)</option><option value="fail">Fail video / gambar</option><option value="url">URL strim</option></select></label>
+   <label>Resolusi kamera<select data-s="resolusi"><option value="1280">1280 × 720</option><option value="1920">1920 × 1080</option><option value="2560">2560 × 1440</option><option value="3840">3840 × 2160</option></select></label>
+   <label class="wide">URL strim (MP4/WebM, MJPEG atau snapshot JPEG — server mesti benarkan CORS)<input data-s="urlStrim" placeholder="http://192.168.1.64/ISAPI/Streaming/channels/101/picture"></label>
+  </div>
+  <p class="note"><b>CCTV:</b> (1) sambung output CCTV/NVR ke PC melalui HDMI capture card USB — ia muncul sebagai kamera; (2) atau buka perisian NVR di PC dan pilih <b>Tangkap skrin</b>; (3) atau guna OBS "Virtual Camera" dengan sumber RTSP. Pelayar tidak boleh baca RTSP terus.</p>`],
+ ['kesan','Pengecaman',()=>`
+  <div class="fg">
+   <label>Selang imbasan (ms)<input type="number" min="100" max="5000" step="50" data-s="selang"></label>
+   <label>Bacaan minimum sebelum direkod<input type="number" min="1" max="6" data-s="minBacaan"></label>
+   <label>Keyakinan bacaan minimum (0–1)<input type="number" min="0.3" max="0.99" step="0.01" data-s="minYakin"></label>
+   <label>Keyakinan pengesan plat (0–1)<input type="number" min="0.1" max="0.9" step="0.01" data-s="minYakinDet"></label>
+   <label>Abaikan plat sama selama (saat)<input type="number" min="5" max="86400" data-s="sejukSaat"></label>
+   <label class="ck"><input type="checkbox" data-s="formatMY"> Betulkan & tapis ikut format plat Malaysia</label>
+   <label class="ck"><input type="checkbox" data-s="jubin"> Mod jubin — kesan plat kecil/jauh (CCTV resolusi tinggi, lebih perlahan)</label>
+   <label class="ck"><input type="checkbox" data-s="kenderaanAI"> Kesan jenis & warna kenderaan (AI tambahan ~5 MB)</label>
+   <label class="ck"><input type="checkbox" data-s="simpanGambar"> Simpan gambar kenderaan & plat</label>
+   <label>Laluan model pengesan<input data-s="modelDet"></label>
+   <label>Laluan model pembaca<input data-s="modelOcr"></label>
+  </div>
+  <p class="note">Pemandu: selang 300–500 ms, bacaan minimum 1–2. Pengawal di pintu: bacaan minimum 2–3, abaikan 120–300 saat. Penguatkuasa berjalan kaki: bacaan minimum 2.</p>`],
+ ['simpan','Simpanan',()=>`
+  <div class="fg">
+   <label>Simpan rekod ke<select data-s="simpan"><option value="lokal">Peranti sahaja (telefon / PC)</option><option value="server">Server sahaja (salinan peranti dipadam selepas sync)</option><option value="kedua">Peranti + server</option></select></label>
+   <label class="wide">URL server (Google Apps Script web app atau API anda)<input data-s="serverUrl" placeholder="https://script.google.com/macros/s/XXXX/exec"></label>
+   <label>Kunci API (mesti sama dengan server)<input data-s="apiKey"></label>
+   <label>Sync setiap (saat)<input type="number" min="5" max="600" data-s="syncSaat"></label>
+   <label class="ck"><input type="checkbox" data-s="gambarKeServer"> Hantar gambar ke server</label>
+  </div>
+  <div class="row" style="margin-top:12px"><button id="aTest">Uji sambungan server</button><button id="aSync">Sync sekarang</button><button id="aPick">Simpan terus ke fail JSON di PC…</button></div>
+  <p class="note">Rekod sentiasa disimpan dahulu dalam peranti (berfungsi tanpa internet), kemudian dihantar ke server bila ada talian. Server menerima <code>POST</code> JSON <code>{action:"simpan", key, peranti, rekod:[…]}</code> dan membalas <code>{ok:true, ids:[…]}</code>.</p>`],
+ ['semak','Penguatkuasa',()=>`
+  <div class="fg">
+   <label>Sumber semakan bayaran parkir<select data-s="semakSumber"><option value="tiada">Tiada semakan</option><option value="server">Server / API (dalam talian)</option><option value="senarai">Senarai dalam peranti (luar talian)</option></select></label>
+   <label class="wide">URL semakan (GET ?action=semak&plat=…&key=…)<input data-s="semakUrl" placeholder="https://script.google.com/macros/s/XXXX/exec"></label>
+   <label class="wide fl">Senarai plat sudah bayar — satu baris: <code>PLAT, tamat YYYY-MM-DD HH:MM</code> (tamat pilihan)<textarea data-s="senaraiBayar" placeholder="WXY1234, 2026-12-12 18:00&#10;BKL88"></textarea></label>
+  </div>
+  <p class="note">Sistem parkir mudah alih majlis (cth. Flexi Parking, Smart Selangor Parking) tidak menyediakan API awam. Untuk semakan masa nyata, majlis perlu beri akses API; skrip server boleh menjadi perantara ke API tersebut.</p>`],
+ ['senarai','Senarai',()=>`
+  <div class="fg">
+   <label class="wide fl">Kenderaan dikenali / penduduk — <code>PLAT, label</code><textarea data-s="senaraiDikenali" placeholder="WXY1234, No. 12 Jalan Mawar 3"></textarea></label>
+   <label class="wide fl">Senarai hitam (amaran berbunyi) — <code>PLAT, sebab</code><textarea data-s="senaraiHitam" placeholder="JTP88, Dilarang masuk"></textarea></label>
+  </div>`],
+ ['data','Data',()=>`
+  <p class="mut">${rows.length} rekod dalam peranti ini · ${rows.filter(r=>!r.synced).length} belum sync</p>
+  <div class="row"><button id="aCsv">Eksport CSV</button><button id="aJson">Eksport JSON</button><button id="aJsonI">Eksport JSON + gambar</button><button id="aSql">Eksport SQL</button>
+  <label class="row" style="gap:6px"><span class="mut">Import JSON</span><input type="file" id="aImp" accept="application/json,.json"></label></div>
+  <div class="row" style="margin-top:14px"><button class="r" id="aWipe">Padam semua rekod dalam peranti</button></div>
+  <p class="note">CSV boleh dibuka di Excel/Google Sheets. SQL mengandungi <code>CREATE TABLE</code> + <code>INSERT</code> untuk MySQL/MariaDB/PostgreSQL. JSON boleh diimport semula ke peranti lain.</p>`],
+ ['pin','Keselamatan',()=>`
+  <div class="fg"><label>PIN admin baharu (4–8 digit)<input type="password" inputmode="numeric" id="aPin" maxlength="8"></label></div>
+  <div class="row" style="margin-top:10px"><button id="aPinB">Tukar PIN</button><button id="aReset" class="g">Set semula semua tetapan</button></div>`]
+];
+let curTab='mod';
+function renderAdmin(){
+  $('tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===curTab}" data-tab="${k}">${l}</button>`).join('');
+  $('panes').innerHTML=TABS.find(t=>t[0]===curTab)[2]();
+  for(const el of $('panes').querySelectorAll('[data-s]')){const k=el.dataset.s;if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k]??''}
+  bindAdmin();
+}
+function readAdmin(){for(const el of $('panes').querySelectorAll('[data-s]')){const k=el.dataset.s;S[k]=el.type==='checkbox'?el.checked:(el.type==='number'?+el.value:el.value)}}
+$('tabs').onclick=e=>{const k=e.target.dataset.tab;if(!k)return;readAdmin();curTab=k;renderAdmin()};
+$('bSaveSet').onclick=()=>{readAdmin();S.peranti=S.peranti||'PERANTI';saveSet();rebuildLists();applyMode();renderFeed();renderTable();alertMsg('Tetapan disimpan.');if(S.mod!=='pengawal'&&S.gps===false&&S.mod==='pemandu')alertMsg('Disimpan. Cadangan: hidupkan GPS untuk mod pemandu.');if(running){stopGps();startGps()}};
+function bindAdmin(){
+  const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
+  on('aCsv',()=>exportCsv(rows));on('aJson',()=>exportJson(rows,false));on('aJsonI',()=>exportJson(rows,true));on('aSql',()=>exportSql(rows));
+  on('aPick',pickJson);on('aSync',()=>{readAdmin();saveSet();syncNow().then(()=>alertMsg('Sync dicuba — lihat penunjuk di atas.'))});
+  on('aTest',async()=>{readAdmin();try{const u=new URL(S.serverUrl);u.searchParams.set('action','ping');if(S.apiKey)u.searchParams.set('key',S.apiKey);const j=await(await fetch(u)).json();alertMsg(j.ok?'Server OK: '+(j.mesej||'tersambung'):'Server membalas: '+(j.ralat||'gagal'))}catch(e){alertMsg('Tidak dapat sambung: '+e.message)}});
+  const imp=$('aImp');if(imp)imp.onchange=()=>imp.files[0]&&importJson(imp.files[0]);
+  let wipe=0;on('aWipe',async()=>{if(Date.now()-wipe>4000){wipe=Date.now();alertMsg('Tekan sekali lagi untuk padam semua rekod.');return}
+    await new Promise(ok=>{const r=store('readwrite').clear();r.onsuccess=ok;r.onerror=ok});rows=[];renderFeed();renderTable();renderAdmin();alertMsg('Semua rekod dalam peranti dipadam.')});
+  on('aPinB',async()=>{const p=$('aPin').value.trim();if(!/^\d{4,8}$/.test(p)){alertMsg('PIN mesti 4–8 digit.');return}S.pinHash=await sha(p);saveSet();$('aPin').value='';alertMsg('PIN ditukar.')});
+  let rs=0;on('aReset',()=>{if(Date.now()-rs>4000){rs=Date.now();alertMsg('Tekan sekali lagi untuk set semula tetapan (rekod tidak dipadam).');return}const pin=S.pinHash,id=S.peranti;S={...DEF,pinHash:pin,peranti:id};saveSet();rebuildLists();applyMode();renderAdmin();alertMsg('Tetapan diset semula.')});
+}
+$('bAdmin').onclick=()=>{$('adm').classList.add('hide');$('pinForm').classList.remove('hide');$('pinIn').value='';$('saveMsg').textContent='';$('dlgAdmin').showModal();setTimeout(()=>$('pinIn').focus(),50)};
+$('pinForm').onsubmit=async e=>{e.preventDefault();const h=await sha($('pinIn').value.trim());const want=S.pinHash||await sha('1234');
+  if(h!==want){$('pinMsg').textContent='PIN salah.';return}$('pinForm').classList.add('hide');$('adm').classList.remove('hide');renderAdmin()};
+
+function applyMode(){
+  const names={pengawal:'Pengawal',penguatkuasa:'Penguatkuasa',pemandu:'Pemandu'};
+  $('cMode').textContent=names[S.mod]+' · '+S.lokasi;$('bIncident').classList.toggle('hide',S.mod!=='pemandu');
+  $('cGps').classList.toggle('hide',!S.gps);$('qSrc').value=S.sumber;syncSrcUI();
+}
+
+/* ================= Mula ================= */
 (async()=>{
-  try{db=await openDB();rows=await all()}catch(e){status('Storan pelayar tidak tersedia.')}
-  render();initAI();
+  applyMode();
+  try{db=await openDB();rows=await idbAll()}catch(e){setStatus('Storan pelayar tidak tersedia — rekod tidak akan disimpan dalam peranti.')}
+  renderFeed();renderTable();listCams();
+  if(location.protocol==='file:')setStatus('Buka app melalui http(s):// — model AI tidak boleh dimuat dari file://. Lihat README.');
+  else loadModels();
+  setTimeout(syncNow,3000);
 })();
 }
 </script>
