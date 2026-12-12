@@ -248,18 +248,29 @@ const OCR_A='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_';
 let det=null,ocr=null,coco=null,aiBusy=false;
 /* Muat model: cache peranti → fetch dari folder models → pilih fail manual. Ralat dipaparkan dengan punca. */
 let modelErr=[];
-async function modelBytes(key,path,label){
-  const c=await mGet(key);if(c&&c.byteLength>100000)return c;
-  if(location.protocol==='file:')throw new Error(`${label}: app dibuka sebagai fail (file://). Pelayar tidak benarkan muat fail model dengan cara ini.`);
-  let r;try{r=await fetch(path,{cache:'no-cache'})}catch(e){throw new Error(`${label}: tidak dapat dimuat turun dari "${path}" (${e.message}).`)}
-  if(!r.ok)throw new Error(`${label}: "${path}" tidak dijumpai (HTTP ${r.status}). Folder "models" mungkin tidak dimuat naik bersama index.html.`);
+const isOnnx=b=>b&&b.byteLength>100000&&b[0]===0x08; // fail ONNX (protobuf) bermula dengan bait 0x08
+async function fetchBytes(url,label,opt){
+  const r=await fetch(url,opt);
   const tot=+r.headers.get('content-length')||0,rd=r.body?.getReader?.();let buf;
-  if(rd){const parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('tAI').textContent=`Memuat ${label} ${tot?Math.round(n/tot*100)+'%':Math.round(n/1e6)+' MB'}`}
+  if(rd){const parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('tAI').textContent=`Memuat ${label} ${tot?Math.round(n/tot*100)+'%':(n/1e6).toFixed(1)+' MB'}`}
     buf=new Uint8Array(n);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}}
   else buf=new Uint8Array(await r.arrayBuffer());
-  const ct=r.headers.get('content-type')||'';
-  if(buf.length<100000||/text\/html/.test(ct))throw new Error(`${label}: "${path}" bukan fail model (diterima ${ct||'jenis tidak diketahui'}, ${buf.length} bait). Biasanya kerana folder "models" tiada di hosting, atau hosting (cth. Google Apps Script) tidak boleh hidangkan fail .onnx.`);
-  await mPut(key,buf);return buf;
+  return {r,buf,ct:r.headers.get('content-type')||''};
+}
+async function modelBytes(key,path,label){
+  const c=await mGet(key);if(c&&isOnnx(new Uint8Array(c.buffer||c)))return c;
+  if(location.protocol==='file:')throw new Error(`${label}: app dibuka sebagai fail (file://). Pelayar tidak benarkan muat fail model dengan cara ini.`);
+  const url=new URL(path,location.href).href;let res=null,err='';
+  // cubaan 1: biasa; cubaan 2: paksa ambil baharu (elak cache lama pelayar / CDN GitHub)
+  for(const [u,opt] of [[url,{cache:'no-cache'}],[url+(url.includes('?')?'&':'?')+'v='+Date.now(),{cache:'reload'}]]){
+    try{res=await fetchBytes(u,label,opt);if(res.r.ok&&isOnnx(res.buf)){await mPut(key,res.buf);return res.buf}}catch(e){err=e.message}
+  }
+  if(!res)throw new Error(`${label}: tidak dapat dimuat turun dari ${url} (${err}). Semak sambungan internet.`);
+  const {r,buf,ct}=res,head=new TextDecoder().decode(buf.slice(0,160));
+  if(!r.ok)throw new Error(`${label}: ${url} tidak dijumpai (HTTP ${r.status}). Pastikan nama folder tepat "models" (huruf kecil, ada "s") dan sebaris dengan index.html.`);
+  if(/git-lfs/.test(head))throw new Error(`${label}: GitHub menyimpan fail ini sebagai Git LFS (penunjuk ${buf.length} bait sahaja). Muat naik semula fail .onnx melalui laman GitHub (Add file → Upload files).`);
+  if(/<html|<!doctype/i.test(head))throw new Error(`${label}: ${url} memulangkan halaman web (${buf.length} bait), bukan fail model.`);
+  throw new Error(`${label}: ${url} bukan fail model yang sah (${ct||'jenis tidak diketahui'}, ${buf.length} bait — sepatutnya ${key==='det'?'7.7':'2.1'} MB). Fail mungkin rosak semasa dimuat naik.`);
 }
 async function loadModels(){
   if(det&&ocr) return true;
@@ -283,13 +294,13 @@ function failModels(){
   if(location.protocol==='file:')tips.push('Jalankan melalui hosting HTTPS (GitHub Pages / Netlify) atau <code>python -m http.server</code> lalu buka <code>http://localhost:8000</code>.');
   else tips.push('Semak hosting ada struktur: <code>index.html</code>, <code>models/plate_detector.onnx</code>, <code>models/plate_ocr.onnx</code>, <code>vendor/…</code>.');
   tips.push('Atau tekan "Pilih fail model" dan pilih kedua-dua fail .onnx dari zip — ia disimpan dalam peranti ini dan tidak perlu dimuat semula.');
-  $('banner').innerHTML=`<div class="banner no" style="display:block;font-size:15px;font-weight:500"><b style="font-size:17px">Model AI gagal dimuat</b><ul style="margin:6px 0;padding-left:20px">${modelErr.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div style="margin-bottom:8px">${tips.join('<br>')}</div><div class="row"><button id="bPickM" style="background:#fff;color:#111">Pilih fail model (.onnx)</button><button id="bRetryM" style="background:#fff;color:#111">Cuba lagi</button></div><input type="file" id="mFiles" accept=".onnx" multiple class="hide"></div>`;
+  $('banner').innerHTML=`<div class="banner no" style="display:block;font-size:15px;font-weight:500"><b style="font-size:17px">Model AI gagal dimuat</b><ul style="margin:6px 0;padding-left:20px">${modelErr.map(m=>`<li>${esc(m)}</li>`).join('')}</ul><div style="margin-bottom:8px">${tips.join('<br>')}</div><div class="row"><button id="bPickM" style="background:#fff;color:#111">Pilih fail model (.onnx)</button><button id="bRetryM" style="background:#fff;color:#111">Cuba lagi</button></div><input type="file" id="mFiles" multiple class="hide"></div>`;
   $('bRetryM').onclick=()=>loadModels();
   $('bPickM').onclick=()=>$('mFiles').click();
   $('mFiles').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;
-    for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());const k=/ocr|read/i.test(f.name)?'ocr':(/det/i.test(f.name)?'det':(b.length>5e6?'det':'ocr'));await mPut(k,b)}
+    for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());if(!isOnnx(b)){setStatus(`"${f.name}" bukan fail model ONNX (${b.length} bait).`);continue}const k=/ocr|read/i.test(f.name)?'ocr':(/det/i.test(f.name)?'det':(b.length>5e6?'det':'ocr'));await mPut(k,b)}
     const have=[await mGet('det'),await mGet('ocr')];
-    if(!have[0]||!have[1]){setStatus('Perlu kedua-dua fail: plate_detector.onnx dan plate_ocr.onnx.');return}
+    if(!have[0]||!have[1]){setStatus(`Diterima: pengesan ${have[0]?'✓':'✗'} · pembaca ${have[1]?'✓':'✗'} — pilih fail yang belum ada.`);return}
     loadModels()};
   setStatus('Model AI gagal dimuat — lihat butiran di atas.');
   return false;
